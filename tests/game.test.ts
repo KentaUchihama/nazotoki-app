@@ -46,7 +46,7 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
     ['はじまり', 'ハジマリ', '始まり'],
     ['じっけんしつ', 'ジッケンシツ', '実験室'],
     ['でんぱ', 'デンパ', '電波', 'ﾃﾞﾝﾊﾟ'],
-    ['きしゃどう', 'キシャドウ', '汽車道'],
+    ['きしゃみち', 'キシャミチ', '汽車道'],
     ['にふだ', 'ニフダ', '荷札'],
     ['みらい', 'ミライ', '未来'],
     ['あかれんが', 'アカレンガ', '赤煉瓦', '赤レンガ', '赤れんが'],
@@ -82,6 +82,8 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
     }
   })
   assert.ok(!isCorrect(questions[0], ' ＴＥＳＴ０１ '))
+  assert.ok(!isCorrect(questions[3], 'きしゃどう'))
+  assert.ok(!isCorrect(questions[3], 'キシャドウ'))
   assert.ok(isCorrect(questions[14], '受け継ぐ　心'))
 })
 test('only shown materials and ready locations are available', () => {
