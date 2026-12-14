@@ -9,6 +9,8 @@ import {
   Clock3,
   Files,
   Home,
+  KeyRound,
+  LogOut,
   Mail,
   MailOpen,
   MapPin,
@@ -21,6 +23,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { chapters, type Puzzle } from './story.ts'
+import { hasSession, rememberSession, serialError } from './serial.ts'
 import { places, type Doc, type Place } from './materials.ts'
 import {
   advance,
@@ -80,7 +83,107 @@ function atBottom(feed: HTMLDivElement) {
   return feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 2
 }
 
+function SerialLogin({ onLogin }: { onLogin: () => void }) {
+  const [error, setError] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <form
+      className="serial"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const field = input.current!
+        const message = serialError(field.value)
+        if (message) {
+          setError(message)
+          field.focus()
+          field.select()
+          return
+        }
+        onLogin()
+      }}
+    >
+      <label htmlFor="serial">
+        <KeyRound size={18} /> シリアル番号
+        <span>数字8桁</span>
+      </label>
+      <input
+        id="serial"
+        ref={input}
+        inputMode="numeric"
+        autoComplete="off"
+        enterKeyHint="go"
+        placeholder="0000-0000"
+        aria-invalid={!!error}
+        aria-describedby="serial-note"
+        onChange={() => setError('')}
+      />
+      <div id="serial-note" aria-live="polite">
+        {error ? <strong>{error}</strong> : '試用番号は「遊び方」で確認できます。'}
+      </div>
+      <button type="submit" className="primary start">
+        <Mail /> ログイン <ChevronRight />
+      </button>
+    </form>
+  )
+}
+
 function App() {
+  const [loggedIn, setLoggedIn] = useState(hasSession)
+  function changeSession(value: boolean) {
+    rememberSession(value)
+    setLoggedIn(value)
+  }
+  return (
+    <>
+      <div className="backdrop" />
+      {loggedIn ? (
+        <Game logout={() => changeSession(false)} />
+      ) : (
+        <Title>
+          <SerialLogin onLogin={() => changeSession(true)} />
+        </Title>
+      )}
+    </>
+  )
+}
+
+function Title({ settings, children }: { settings?: React.ReactNode; children: React.ReactNode }) {
+  const [guide, showGuide] = useState(false)
+  return (
+    <>
+      <main className={settings ? 'title' : 'title login'}>
+        <header>
+          <div className="edition">
+            試作版 <span>Ver. 0.2</span>
+          </div>
+          <div className="utilities">
+            <button onClick={() => showGuide(true)}>
+              <BookOpen size={18} />
+              遊び方
+            </button>
+            {settings}
+          </div>
+        </header>
+        <div className="identity">
+          <Wings />
+          <div className="genre">街歩き謎解き</div>
+          <h1>横濱時空通信</h1>
+          <div className="subtitle">
+            <span>1913</span>年からの手紙
+          </div>
+          {children}
+        </div>
+      </main>
+      {guide && (
+        <Sheet title="遊び方" close={() => showGuide(false)}>
+          <Guide showSerial={!settings} />
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+function Game({ logout }: { logout: () => void }) {
   const [initial] = useState(readSave)
   const [state, setState] = useState(initial.state)
   const [warning, warn] = useState(initial.warning)
@@ -203,57 +306,37 @@ function App() {
 
   function title() {
     return (
-      <main className="title">
-        <header>
-          <div className="edition">
-            試作版 <span>Ver. 0.2</span>
+      <Title settings={settings}>
+        <div className="launch">
+          <button
+            className="primary start"
+            onClick={() => {
+              if (!state) setState(start())
+              play(true)
+            }}
+          >
+            {state ? <MailOpen /> : <Mail />}
+            {state ? (scene?.action.type === 'ending' ? '記録を読む' : '続きから') : '調査を始める'}
+            <ChevronRight />
+          </button>
+          <div className="meta">
+            {scene ? (
+              <>
+                {chapters[scene.chapter][0]}　{chapters[scene.chapter][1]}
+              </>
+            ) : (
+              <>
+                <UsersRound />
+                1〜4人
+                <i />
+                <Clock3 />
+                約2〜3時間
+              </>
+            )}
           </div>
-          <div className="utilities">
-            <button onClick={() => open('guide')}>
-              <BookOpen size={18} />
-              遊び方
-            </button>
-            {settings}
-          </div>
-        </header>
-        <div className="identity">
-          <Wings />
-          <div className="genre">街歩き謎解き</div>
-          <h1>横濱時空通信</h1>
-          <div className="subtitle">
-            <span>1913</span>年からの手紙
-          </div>
-          <div className="launch">
-            <button
-              className="primary start"
-              onClick={() => {
-                if (!state) setState(start())
-                play(true)
-              }}
-            >
-              {state ? <MailOpen /> : <Mail />}
-              {state ? (scene?.action.type === 'ending' ? '記録を読む' : '続きから') : '調査を始める'}
-              <ChevronRight />
-            </button>
-            <div className="meta">
-              {scene ? (
-                <>
-                  {chapters[scene.chapter][0]}　{chapters[scene.chapter][1]}
-                </>
-              ) : (
-                <>
-                  <UsersRound />
-                  1〜4人
-                  <i />
-                  <Clock3 />
-                  約2〜3時間
-                </>
-              )}
-            </div>
-          </div>
-          {notice}
         </div>
-      </main>
+        {notice}
+      </Title>
     )
   }
 
@@ -530,6 +613,10 @@ function App() {
               タイトルへ戻る
             </button>
           )}
+          <button onClick={logout}>
+            <LogOut />
+            ログアウト
+          </button>
           {(state || warning) && (
             <button className="danger" onClick={() => open('reset')}>
               <RotateCcw />
@@ -539,7 +626,9 @@ function App() {
           <p className="note">
             横濱時空通信　試作版 Ver. 0.2
             <br />
-            進行はこのブラウザに自動保存されます。
+            {state && warning
+              ? 'ログアウトすると、保存できなかった進行が失われます。'
+              : 'ログアウトしても、このブラウザに保存された記録は残ります。'}
           </p>
         </div>
       )
@@ -586,7 +675,6 @@ function App() {
 
   return (
     <>
-      <div className="backdrop" />
       {playing && state ? game(state) : title()}
       {modal()}
     </>

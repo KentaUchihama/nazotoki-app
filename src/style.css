@@ -428,6 +428,110 @@ small {
     margin: 0.55em auto 0.8em;
   }
 }
+.login {
+  display: flex;
+  align-items: center;
+  padding: max(68px, 8svh, env(safe-area-inset-top) + 48px) 0 26svh;
+}
+.login .identity {
+  position: static;
+  transform: none;
+  font-size: min(13vw, 8svh, 106px);
+}
+.serial {
+  width: min(82vw, clamp(290px, 5.8em, 390px));
+  margin-top: clamp(18px, 0.52em, 40px);
+  text-shadow: 0 0 6px #fff3ce;
+}
+.serial label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 0.07em;
+  font-size: 17px;
+}
+.serial label span {
+  margin-left: auto;
+  font: 600 13px/1.4 sans-serif;
+}
+.serial input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 9px 0;
+  border: 1px solid #88683e;
+  border-radius: 6px;
+  background: #fffaebf7;
+  box-shadow: inset 0 2px 5px #69451e21;
+  font: bold 24px Georgia, serif;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  text-align: center;
+}
+.serial input::placeholder {
+  color: #897e69;
+  font-weight: normal;
+}
+.serial input[aria-invalid='true'] {
+  border-color: var(--rust);
+}
+#serial-note {
+  font: 500 13px/1.6 sans-serif;
+}
+#serial-note strong {
+  color: #82291d;
+}
+.serial .primary.start {
+  width: 100%;
+  margin-top: 13px;
+}
+@media (max-height: 700px) {
+  .login {
+    padding-block: 60px 18svh;
+  }
+  .login .identity {
+    font-size: min(12vw, 7svh);
+  }
+  .login .genre {
+    margin: 0.4em auto;
+  }
+  .serial {
+    margin-top: 14px;
+  }
+  .serial input {
+    height: 46px;
+    margin: 6px 0;
+  }
+  .serial .primary.start {
+    margin-top: 9px;
+    min-height: 48px;
+    font-size: 18px;
+  }
+}
+@media (max-height: 520px) {
+  .title.login {
+    min-height: 100svh;
+    padding-block: 54px max(12px, env(safe-area-inset-bottom));
+  }
+  .login .identity {
+    font-size: 32px;
+  }
+  .login .wings,
+  .login .genre {
+    display: none;
+  }
+  .serial {
+    padding: 11px 14px 14px;
+    border: 1px solid #9f7948;
+    border-radius: 6px;
+    background: #ffefd0f5;
+  }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .title.login {
+    padding-top: 18px;
+  }
+}
 .warning {
   max-width: 100%;
   font: 600 13px/1.65 sans-serif;
@@ -624,7 +728,7 @@ rt {
 .file-card > svg,
 .map-history :is(button, summary) > svg:last-child,
 .book-row > svg:last-child,
-.settings button > svg:last-child {
+.settings button > svg:last-child:not(:only-child) {
   margin-left: auto;
 }
 .file-icon {
