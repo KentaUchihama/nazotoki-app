@@ -1,3 +1,5 @@
+import { normalizeAnswer } from './readings.ts'
+import { railwayComplete, validRailway, type RailwayDraft } from './q01.ts'
 import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
 import type { Doc, Place } from './materials.ts'
 
@@ -9,6 +11,7 @@ export type State = {
   shown: number
   results: Record<string, Result>
   hints: Record<string, number>
+  q01?: RailwayDraft
 }
 // A chapter break following a reply has no incoming message to reveal.
 function initialShown(scene: Scene) {
@@ -50,13 +53,8 @@ export function reveal(state: State): State {
   const length = current(state).messages.length
   return { ...state, shown: Math.min(state.shown + 1, length) }
 }
-function normalizeAnswer(input: string) {
-  return input
-    .normalize('NFKC')
-    .replace(/\s/g, '')
-    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96))
-}
-export function isCorrect(p: Puzzle, input: string) {
+export function isCorrect(p: Puzzle, input: string, draft?: RailwayDraft) {
+  if (p.id === 'Q01' && (!draft || !railwayComplete(draft))) return false
   const normal = normalizeAnswer(input)
   return normal === p.answer || p.aliases.some((alias) => normal === normalizeAnswer(alias))
 }
@@ -77,7 +75,7 @@ export function advance(state: State, cmd: Command): State {
   let results = state.results
   if (a.type === 'puzzle') {
     const skipped = cmd.type === 'skip'
-    if (!skipped && (cmd.type !== 'answer' || !isCorrect(a.question, cmd.text))) return state
+    if (!skipped && (cmd.type !== 'answer' || !isCorrect(a.question, cmd.text, state.q01))) return state
     results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
   } else if (cmd.type !== a.type) return state
   const next = scenes[scenes.indexOf(scene) + 1]
@@ -147,6 +145,8 @@ export function restore(raw: string): State {
       throw Error('Invalid progress')
   }
   const { puzzles } = historyOf(state)
+  // A missing or damaged worksheet must not invalidate the rest of a v2 save.
+  if (state.q01 !== undefined && (!puzzles.length || !validRailway(state.q01))) delete state.q01
   const done = puzzles.filter((p) => scene.action.type !== 'puzzle' || scene.action.question.id !== p.id)
   if (
     Object.keys(state.results).length !== done.length ||

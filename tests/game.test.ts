@@ -21,11 +21,26 @@ function readScene(state: State) {
   return state
 }
 
+function fillWorksheet(state: State, keyword: string): State {
+  const a = current(state).action
+  if (a.type !== 'puzzle' || a.question.id !== 'Q01') return state
+  return {
+    ...state,
+    q01: {
+      entries: ['明治', '陸揚げ', '品川', '横浜港', '横浜駅'],
+      offsets: [0, 0, 0, 0, 0],
+      keyword,
+    },
+  }
+}
+
 function finish(s: State, skip = false) {
   const state = readScene(s)
   const a = current(state).action
   if (a.type === 'puzzle')
-    return advance(state, skip ? { type: 'skip' } : { type: 'answer', text: a.question.answer })
+    return skip
+      ? advance(state, { type: 'skip' })
+      : advance(fillWorksheet(state, a.question.answer), { type: 'answer', text: a.question.answer })
   if (a.type === 'ending') return state
   return advance(state, a)
 }
@@ -66,7 +81,8 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
     assert.equal(p.id, 'Q' + num)
     assert.equal(p.answer, answers[i][0])
     assert.ok(p.discovery.trim())
-    for (const text of answers[i]) assert.ok(isCorrect(p, '　' + text + ' '), p.id + text)
+    const draft = i === 0 ? fillWorksheet(until('station'), p.answer).q01 : undefined
+    for (const text of answers[i]) assert.ok(isCorrect(p, '　' + text + ' ', draft), p.id + text)
     for (const text of [
       '',
       '　',
@@ -76,9 +92,9 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
       '変わらぬ思い',
       p.answer + 'あ',
     ])
-      assert.ok(!isCorrect(p, text), p.id + text)
+      assert.ok(!isCorrect(p, text, draft), p.id + text)
     for (const [j, variants] of answers.entries()) {
-      if (j !== i) for (const text of variants) assert.ok(!isCorrect(p, text), p.id + text)
+      if (j !== i) for (const text of variants) assert.ok(!isCorrect(p, text, draft), p.id + text)
     }
   })
   assert.ok(!isCorrect(questions[0], ' ＴＥＳＴ０１ '))
@@ -126,7 +142,7 @@ test('全問で正解の直後に一度だけ発見を伝え、タップ後に�
     const previous = threads.at(-1)!
     const wrong = advance(before, { type: 'answer', text: '誤答' })
     assert.equal(wrong, before)
-    const solved = advance(before, { type: 'answer', text: p.answer })
+    const solved = advance(fillWorksheet(before, p.answer), { type: 'answer', text: p.answer })
     const saved = restore(JSON.stringify(solved))
     assert.deepEqual(saved, solved)
     assert.equal(deliveryFor(saved).type, 'tap')

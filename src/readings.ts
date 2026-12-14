@@ -72,3 +72,10 @@ export function createReader() {
     return parts
   }
 }
+
+export function normalizeAnswer(input: string) {
+  return input
+    .normalize('NFKC')
+    .replace(/\s/g, '')
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96))
+}

@@ -36,6 +36,8 @@ import {
 import { Postmark } from './Ornament.tsx'
 import { createReader } from './readings.ts'
 import { demoSerial } from './serial.ts'
+import { initialRailway, type RailwayDraft } from './q01.ts'
+import { Railway } from './Railway.tsx'
 
 export function createRuby() {
   const read = createReader()
@@ -332,32 +334,42 @@ export function Destination({ place, arrive }: { place: Place; arrive?: () => vo
 export function Question({
   p,
   state,
+  onRailwayChange,
   getHint,
   submit,
 }: {
   p: Puzzle
   state: State
+  onRailwayChange?: (draft: RailwayDraft) => void
   getHint: () => void
   submit: (command: Command) => boolean
 }) {
-  const [answer, setAnswer] = useState('')
+  const [text, setText] = useState('')
   const [error, setError] = useState(false)
   const [show, setShow] = useState(false)
   const ruby = createRuby()
   const result = state.results[p.id]
   const count = state.hints[p.id] || 0
+  const railway = p.id === 'Q01' ? (state.q01 ?? initialRailway()) : undefined
+  const answer = railway?.keyword ?? text
+  function updateRailway(next: RailwayDraft) {
+    setError(false)
+    onRailwayChange?.(next)
+  }
   return (
-    <div className="question">
+    <div className={railway ? 'question railway-question' : 'question'}>
       <article className="paper brief">
         <small>
           {p.id}　／　{ruby(places[p.place][1])}
         </small>
         <h3>{ruby(p.prompt)}</h3>
-        <div className="prototype">
-          <strong>仮問題・進行テスト用</strong>
-          <br />
-          操作案　{ruby(p.gimmick)}
-        </div>
+        {!railway && (
+          <div className="prototype">
+            <strong>仮問題・進行テスト用</strong>
+            <br />
+            操作案　{ruby(p.gimmick)}
+          </div>
+        )}
         {result === 'solved' ? (
           <>
             <strong>正解　{p.answer}</strong>
@@ -365,7 +377,7 @@ export function Question({
           </>
         ) : result === 'skipped' ? (
           <strong>スキップ済み</strong>
-        ) : show ? (
+        ) : railway ? null : show ? (
           <div>
             解答　<b className="code">{p.answer}</b>
           </div>
@@ -375,6 +387,7 @@ export function Question({
           </button>
         )}
       </article>
+      {railway && <Railway draft={railway} onChange={result ? undefined : updateRailway} />}
       {!result && (
         <form
           onSubmit={(e) => {
@@ -382,16 +395,18 @@ export function Question({
             setError(!submit({ type: 'answer', text: answer }))
           }}
         >
-          <label htmlFor="answer">キーワード</label>
+          <label htmlFor="answer">{railway ? '最終キーワード' : 'キーワード'}</label>
           <div className="input">
             <input
               id="answer"
               autoComplete="off"
               autoCapitalize="none"
               placeholder="ここに入力"
+              maxLength={railway ? 32 : undefined}
               value={answer}
               onChange={(e) => {
-                setAnswer(e.target.value)
+                if (railway) updateRailway({ ...railway, keyword: e.target.value })
+                else setText(e.target.value)
                 setError(false)
               }}
             />
@@ -399,7 +414,13 @@ export function Question({
               回答する
             </button>
           </div>
-          {error && <p role="alert">答えが違うようです。もう一度試してみよう。</p>}
+          {error && (
+            <p role="alert">
+              {railway
+                ? '穴埋め、線路のつながり、キーワードをもう一度確かめよう。'
+                : '答えが違うようです。もう一度試してみよう。'}
+            </p>
+          )}
         </form>
       )}
       {p.hints.slice(0, count).map((h, i) => (
@@ -457,7 +478,7 @@ export function Guide({ showSerial = false }: { showSerial?: boolean }) {
         「謎解き」タブに赤い印が付いたら、答えをひらがな・カタカナ・漢字で入力してください。正解すると、分かったことが通信に届きます。
       </p>
       <p>
-        全15問の操作は試作中です。「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。現地にいなくても最後まで遊べます。GPSは使いません。
+        Q01は記念碑の言葉を埋め、線路の各段を指か左右のボタンで動かします。Q02以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
       </p>
       <p>
         章の終わりに「次の章へ」を押すと、次の通信が始まります。調査手帳で過去の問題と章ごとの通信を、資料で受け取った手紙や記録を見返せます。同じ端末・ブラウザに進行が自動保存されます。

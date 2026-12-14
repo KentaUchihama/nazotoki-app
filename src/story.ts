@@ -50,7 +50,7 @@ const q = (
   place: Place,
   prompt: string,
   gimmick: string,
-  hint: string,
+  hint: string | [string, string],
   solution: Solution,
 ): Action => {
   const code = String(num).padStart(2, '0')
@@ -62,7 +62,10 @@ const q = (
       prompt,
       gimmick,
       ...solution,
-      hints: [hint, '謎の操作は試作中です。「試作用に解答を表示」で、この問題の答えを確認できます。'],
+      hints:
+        typeof hint === 'string'
+          ? [hint, '謎の操作は試作中です。「試作用に解答を表示」で、この問題の答えを確認できます。']
+          : hint,
     },
   }
 }
@@ -107,12 +110,15 @@ export const scenes: Scene[] = [
     q(
       1,
       'station',
-      '手紙と記念碑を手掛かりに、通信を開く言葉を探そう。',
-      '手紙の折り目と碑文',
-      '手紙の折り目と、駅に残る文字に注目しよう。',
+      '記念碑に刻まれた言葉を埋めよ。途切れた線路をつなぎ、線路が通る文字を読め。',
+      '記念碑の穴埋めと線路の接続',
+      [
+        '穴埋めの番号は、上から順に線路の各段に対応している。',
+        '段と段の境目で、線路の端がすべてつながるように動かしてみよう。',
+      ],
       {
         answer: 'はじまり',
-        aliases: ['始まり', '始り'],
+        aliases: ['始まり'],
         discovery: 'すべての始まりは、この駅だった。\n百年以上の時を超えた調査が、ここから始まる。',
       },
     ),

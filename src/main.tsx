@@ -475,6 +475,7 @@ function Game({ logout }: { logout: () => void }) {
                 key={puzzle.id}
                 p={puzzle}
                 state={state}
+                onRailwayChange={(q01) => setState({ ...state, q01 })}
                 getHint={() => setState(hint(state))}
                 submit={submit}
               />
