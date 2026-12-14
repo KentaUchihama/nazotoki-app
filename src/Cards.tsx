@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   History,
+  KeyRound,
   Landmark,
   Lightbulb,
   Mail,
@@ -32,6 +33,7 @@ import {
 } from './materials.ts'
 import { Postmark } from './Ornament.tsx'
 import { createReader } from './readings.ts'
+import { demoSerial } from './serial.ts'
 
 export function createRuby() {
   const read = createReader()
@@ -427,9 +429,19 @@ export function Question({
   )
 }
 
-export function Guide() {
+export function Guide({ showSerial = false }: { showSerial?: boolean }) {
   return (
     <div className="guide">
+      {showSerial && (
+        <>
+          <h3>
+            <KeyRound /> 試作版のログイン
+          </h3>
+          <p>
+            共通の試用番号は <b className="code">{demoSerial}</b> です。ハイフンは省略できます。
+          </p>
+        </>
+      )}
       <h3>
         <Mail /> 百年前の記者と、事件を追う
       </h3>
