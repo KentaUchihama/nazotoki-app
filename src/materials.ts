@@ -51,6 +51,26 @@ export const places = {
 }
 export type Place = keyof typeof places
 
+// Map centers in WGS84. For a search area, mark a nearby landmark, not the puzzle object.
+export const destinationMaps = {
+  station: { lat: 35.451123, lng: 139.630645, label: '桜木町駅周辺' },
+  dock2: { lat: 35.455013, lng: 139.632256, label: 'ドックヤードガーデン' },
+  dock1: { lat: 35.453754, lng: 139.632326, label: '帆船日本丸' },
+  rail: { lat: 35.452502, lng: 139.632644, label: '汽車道の入口（桜木町側）' },
+  bridge: { lat: 35.452625, lng: 139.633257, label: '港一号橋梁' },
+  wh2: { lat: 35.45261, lng: 139.642882, label: '赤レンガ倉庫 2号館' },
+  wh1: { lat: 35.452141, lng: 139.64341, label: '赤レンガ倉庫 1号館' },
+  turn: { lat: 35.448721, lng: 139.643774, label: '鉄軌道と転車台の案内板' },
+  pioneers: { lat: 35.449639, lng: 139.643142, label: '象の鼻テラス周辺' },
+  wall: { lat: 35.44919, lng: 139.645392, label: '象の鼻防波堤の陸側' },
+  pier: { lat: 35.451745, lng: 139.647783, label: '大さん橋国際客船ターミナル' },
+} satisfies Record<Place, { lat: number; lng: number; label: string }>
+
+export function googleMapsUrl(place: Place) {
+  const { lat, lng } = destinationMaps[place]
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${lat},${lng}`)
+}
+
 type Material = {
   title: string
   label: string

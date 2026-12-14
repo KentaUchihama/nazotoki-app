@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  ExternalLink,
   FileText,
   History,
   Landmark,
@@ -19,7 +20,15 @@ import {
 } from 'lucide-react'
 import { keyword, type State, type Command, type Line } from './game.ts'
 import { chapters, type Puzzle } from './story.ts'
-import { material, people, places, type Doc, type Place } from './materials.ts'
+import {
+  destinationMaps,
+  googleMapsUrl,
+  material,
+  people,
+  places,
+  type Doc,
+  type Place,
+} from './materials.ts'
 import { Postmark } from './Ornament.tsx'
 import { createReader } from './readings.ts'
 
@@ -228,17 +237,40 @@ export function Thread({
 
 export function Destination({ place, arrive }: { place: Place; arrive: () => void }) {
   const [area, spot, guide] = places[place]
+  const { label } = destinationMaps[place]
   const ruby = createRuby()
   return (
     <>
       <article className="paper ticket">
-        <MapPin size={32} />
-        <small>{ruby(area)}</small>
+        <small>
+          <MapPin size={16} />
+          <span>{ruby(area)}</span>
+        </small>
         <h2>{ruby(spot)}</h2>
         <p>{ruby(guide)}</p>
+        <figure className="local-map">
+          <a className="map-link" href={googleMapsUrl(place)} target="_blank" rel="noopener noreferrer">
+            <img
+              src={`${import.meta.env.BASE_URL}maps/${place}.svg`}
+              width="380"
+              height="216"
+              alt={`周辺図の目印は${label}です。`}
+            />
+            <span>
+              <MapIcon size={19} />
+              Google マップで開く
+              <ExternalLink size={16} />
+            </span>
+          </a>
+          <figcaption>
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+              © OpenStreetMap contributors
+            </a>
+          </figcaption>
+        </figure>
       </article>
       <p className="note">
-        試作版では現地にいなくても進めます。移動中は画面を閉じ、安全な場所で操作してください。
+        試作版は現地にいなくても進めます。安全な場所で立ち止まって操作してください。
       </p>
       <button className="primary" onClick={arrive}>
         <Check />
