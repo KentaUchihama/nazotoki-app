@@ -27,6 +27,8 @@ function fillWorksheet(state: State, keyword: string): State {
   return {
     ...state,
     q01: {
+      ...state.q01!,
+      order: [3, 0, 2, 4, 1],
       entries: ['明治', '陸揚げ', '品川', '横浜港', '横浜駅'],
       offsets: [0, 0, 0, 0, 0],
       keyword,
@@ -125,8 +127,9 @@ test('only shown materials and ready locations are available', () => {
   )
 })
 test('hint state, skips and answers are independent and durable', () => {
-  const state = hint(hint(hint(until('station'))))
-  assert.equal(state.hints.Q01, 2)
+  let state = until('station')
+  for (let i = 0; i < 5; i++) state = hint(state)
+  assert.equal(state.hints.Q01, 4)
   const saved = restore(JSON.stringify(state))
   assert.deepEqual(saved, state)
   assert.equal(finish(saved, true).results.Q01, 'skipped')

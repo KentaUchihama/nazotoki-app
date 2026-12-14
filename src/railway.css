@@ -13,7 +13,7 @@
   line-height: 1.65;
   letter-spacing: 0.015em;
   font-size: clamp(16px, 4.4vw, 19px);
-  text-wrap: balance;
+  white-space: pre-line;
 }
 .railway-question .brief small {
   font-size: 13px;
@@ -41,98 +41,143 @@
   color: var(--rust);
   padding-inline: 6px;
 }
+
+.rail-help {
+  text-wrap: balance;
+  margin: 0 0 10px;
+  color: #655739;
+  font-size: 13px;
+  line-height: 1.6;
+}
 .rail-board {
-  display: flex;
+  width: min(100%, 450px);
+  margin: 12px auto 0;
   border: 1px solid #906739;
   border-radius: 4px;
-  overflow: hidden;
   background: #d7bd8a;
   box-shadow:
     0 2px 0 #ae8953,
-    inset 0 1px 5px #744a2429;
-}
-.rail-board > svg {
-  min-width: 0;
-  flex: 1 1 0;
-  aspect-ratio: 20/11;
-  min-height: 242px;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-.rail-board > svg,
-.rail-bed {
-  touch-action: pan-y pinch-zoom;
-}
-.rail-board:has(button) .rail-row {
-  cursor: grab;
-}
-.rail-board:has(button) .rail-row:active {
-  cursor: grabbing;
-}
-.rail-bed {
-  fill: #f5e5bf;
-  stroke: #b08b53;
-  stroke-width: 0.05;
-}
-.rail-row:nth-of-type(even) .rail-bed {
-  fill: #efdaac;
-}
-.rail-cell {
-  fill: #fff9e7;
-  stroke: #b08c55;
-  stroke-width: 0.055;
-}
-.rail-track .ties {
-  stroke: #82613a;
-  stroke-width: 0.44;
-  stroke-dasharray: 0.09 0.24;
-}
-.rail-track .rails {
-  stroke: #254740;
-  stroke-width: 0.29;
-}
-.rail-track .gap {
-  stroke: #f6e7c6;
-  stroke-width: 0.105;
-}
-.rail-panel text {
-  font-size: 1.35px;
-  font-weight: 600;
-  fill: #0e302d;
-  stroke: #fff9e7;
-  stroke-width: 0.21;
-  stroke-linejoin: round;
-  paint-order: stroke;
+    0 3px 10px #744a2429;
 }
 .rail-controls {
-  flex: 0 0 clamp(34px, 10vw, 46px);
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
-  grid-template-rows: 1fr repeat(5, 2fr);
-  background: #1d4948;
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  background: var(--ink);
+  border-bottom: 2px solid #b59055;
 }
-.rail-controls::before {
+.rail-tabs,
+.rail-controls {
+  font: 800 16px var(--mincho);
+  color: var(--paper);
+}
+.rail-controls span,
+.rail-tabs span {
+  display: grid;
+  place-items: center;
+}
+.rail-controls span {
+  color: #ffe3a6;
+  font-size: 15px;
+}
+.rail-controls button {
+  min-height: 46px;
+  border-left: 1px solid #c4a56b88;
+  background: linear-gradient(#ffffff0d, #00000017);
+}
+.rail-controls button:focus-visible,
+.rail-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.rail-controls button:active:not(:disabled) {
+  background: #0a3232;
+}
+.rail-map {
+  display: grid;
+  grid-template-columns: clamp(36px, 10vw, 44px) 1fr;
+  background: radial-gradient(ellipse, #ffedc9, #e5c38c);
+}
+.rail-tabs {
+  display: grid;
+  grid-template-rows: 1fr repeat(5, 10fr) 1fr;
+  background: #614125;
+}
+.rail-tabs::before,
+.rail-tabs::after {
   content: '';
   align-self: center;
   margin: 0 auto;
   width: 55%;
   border-block: 1px solid #d8b67c;
-  height: 3px;
+  height: 2px;
 }
-.rail-controls button {
-  font: 800 15px var(--mincho);
-  color: #fff7d9;
-  border-top: 1px solid #c4a56b;
-  background: linear-gradient(#ffffff08, #00000017);
+.rail-tabs > * {
+  scroll-margin-top: 48px;
+  border-block: 1px solid #b68e58;
+  background: linear-gradient(105deg, #fff1ca0d, #45260652);
 }
-.rail-controls button:disabled {
-  opacity: 0.55;
+.rail-tabs > [aria-pressed='true'] {
+  background: var(--ink);
+  color: #ffe3a6;
+  box-shadow: inset 3px 0 var(--gold);
 }
-.rail-controls button:focus-visible {
-  outline-offset: -3px;
+.rail-map > svg {
+  width: 100%;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.rail-controls button:active:not(:disabled) {
-  background: #0a3232;
+.rail-controls + .rail-map > svg,
+.rail-controls + .rail-map .rail-bed {
+  touch-action: pinch-zoom;
+  cursor: grab;
+}
+.rail-controls + .rail-map .rail-bed:active {
+  cursor: grabbing;
+}
+.rail-bed {
+  fill: #faebc9;
+  stroke: #a9824a;
+  stroke-width: 0.12;
+}
+.rail-row:nth-child(even) .rail-bed {
+  fill: #f5e2bb;
+}
+.rail-cell {
+  fill: #fffbed;
+  stroke: #967045;
+  stroke-width: 0.1;
+}
+.rail-map .ties {
+  stroke: #90683e;
+  stroke-dasharray: 0.14 0.42;
+}
+.rail-map .rails {
+  stroke: #4d2e1a;
+  stroke-width: 0.46;
+}
+.rail-map .gap {
+  stroke: #f6e4bd;
+  stroke-width: 0.18;
+}
+.rail-bridge rect {
+  fill: #fffbed;
+}
+.rail-bridge path {
+  stroke: #5a391d;
+  stroke-width: 0.11;
+}
+.rail-panel text {
+  font-size: 2.32px;
+  font-weight: 600;
+  fill: #0e302d;
+  stroke: #fffbed;
+  stroke-width: 0.36;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 .rail-clues {
   list-style: none;

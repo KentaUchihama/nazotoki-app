@@ -1,5 +1,5 @@
 import { normalizeAnswer } from './readings.ts'
-import { railwayComplete, validRailway, type RailwayDraft } from './q01.ts'
+import { initialRailway, railwayComplete, restoreRailway, type RailwayDraft } from './q01.ts'
 import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
 import type { Doc, Place } from './materials.ts'
 
@@ -80,7 +80,9 @@ export function advance(state: State, cmd: Command): State {
   } else if (cmd.type !== a.type) return state
   const next = scenes[scenes.indexOf(scene) + 1]
   const shown = cmd.type === 'answer' ? 0 : initialShown(next)
-  return { ...state, results, currentEventId: next.id, shown }
+  const updated = { ...state, results, currentEventId: next.id, shown }
+  if (next.action.type === 'puzzle' && next.action.question.id === 'Q01') updated.q01 = initialRailway()
+  return updated
 }
 
 export type Line =
@@ -145,8 +147,9 @@ export function restore(raw: string): State {
       throw Error('Invalid progress')
   }
   const { puzzles } = historyOf(state)
-  // A missing or damaged worksheet must not invalidate the rest of a v2 save.
-  if (state.q01 !== undefined && (!puzzles.length || !validRailway(state.q01))) delete state.q01
+  // Only generate a board for playable Q01. Older completed saves may have no worksheet.
+  if (!puzzles.length) delete state.q01
+  else if (state.q01 !== undefined || !state.results.Q01) state.q01 = restoreRailway(state.q01)
   const done = puzzles.filter((p) => scene.action.type !== 'puzzle' || scene.action.question.id !== p.id)
   if (
     Object.keys(state.results).length !== done.length ||

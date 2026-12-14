@@ -1,191 +1,94 @@
 import { normalizeAnswer } from './readings.ts'
+import { connected, minOffset, maxOffset, panels, validLayout, type Layout } from './q01Geometry.ts'
 
-export type Point = readonly [number, number]
-type Track = readonly Point[]
-type Panel = {
-  clue: string
-  reading: string
-  y: number
-  centers: number[]
-  tracks: Track[]
+export type RailwayDraft = Layout & {
+  version: 9
+  initial: Layout
+  entries: string[]
+  keyword: string
 }
 
-export const fixedTracks: Track[] = [
-  [
-    [1, -1],
-    [1, 0],
-  ],
-  [
-    [9, -1],
-    [9, 0],
-  ],
-]
-export const panels: Panel[] = [
-  {
-    clue: '鉄道の建設が始まった元号',
-    reading: 'めいじ',
-    y: 0,
-    centers: [0, 2, 4],
-    tracks: [
-      [
-        [1, 0],
-        [1, 2],
-      ],
-      [
-        [3, 2],
-        [3, 1],
-        [5, 1],
-        [5, 2],
-      ],
-      [
-        [9, 0],
-        [9, 2],
-      ],
-    ],
-  },
-  {
-    clue: '鉄道資材を船から降ろすことを表した言葉',
-    reading: 'りくあげ',
-    y: 2,
-    centers: [8, 10, 12, 14],
-    tracks: [
-      [
-        [1, 0],
-        [1, 2],
-      ],
-      [
-        [3, 0],
-        [3, 2],
-      ],
-      [
-        [5, 0],
-        [5, 2],
-      ],
-      [
-        [7, 2],
-        [7, 1],
-        [9, 1],
-        [9, 0],
-      ],
-    ],
-  },
-  {
-    clue: '横浜と最初に鉄道で結ばれた場所',
-    reading: 'しながわ',
-    y: 4,
-    centers: [2, 4, 6, 8],
-    tracks: [
-      [
-        [1, 0],
-        [1, 2],
-      ],
-      [
-        [3, 0],
-        [3, 2],
-      ],
-      [
-        [5, 0],
-        [5, 2],
-      ],
-      [
-        [7, 0],
-        [7, 2],
-      ],
-    ],
-  },
-  {
-    clue: '鉄道資材が陸揚げされた港の名前',
-    reading: 'よこはまこう',
-    y: 6,
-    centers: [-2, 0, 2, 4, 6, 8],
-    tracks: [
-      [
-        [1, 0],
-        [1, 1],
-        [3, 1],
-        [3, 0],
-      ],
-      [
-        [5, 0],
-        [5, 2],
-      ],
-      [
-        [7, 0],
-        [7, 2],
-      ],
-    ],
-  },
-  {
-    clue: 'この地に建設された初代の駅の名前（初代を除く）',
-    reading: 'よこはまえき',
-    y: 8,
-    centers: [0, 2, 4, 6, 8, 10],
-    tracks: [
-      [
-        [5, 0],
-        [5, 1],
-        [7, 1],
-        [7, 0],
-      ],
-    ],
-  },
-]
-
-export function trackPath(track: Track) {
-  return track
-    .map(([x, y], i) => {
-      if (i === 0) return `M${x} ${y}`
-      if (track[i - 1][0] === x) return 'V' + y
-      if (track[i - 1][1] === y) return 'H' + x
-      throw Error('Diagonal track')
-    })
-    .join(' ')
+function farEnough({ order, offsets }: Layout) {
+  return (
+    order.filter((id, index) => panels[id].row !== index).length >= 3 &&
+    offsets.filter((x) => x !== 0).length >= 4
+  )
 }
-
-export type RailwayDraft = { entries: string[]; offsets: number[]; keyword: string }
 
 export function initialRailway(): RailwayDraft {
-  return { entries: panels.map(() => ''), offsets: [1, -1, 1, 0, -1], keyword: '' }
+  const order = panels.map((_, id) => id)
+  let offsets: number[]
+  do {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[order[i], order[j]] = [order[j], order[i]]
+    }
+    offsets = panels.map(() => minOffset + Math.floor(Math.random() * (maxOffset - minOffset + 1)))
+  } while (!farEnough({ order, offsets }))
+  const initial = { order, offsets }
+  return {
+    version: 9,
+    initial,
+    order: [...order],
+    offsets: [...offsets],
+    entries: panels.map(() => ''),
+    keyword: '',
+  }
 }
 
-function validOffsets(offsets: number[]) {
-  return (
-    Array.isArray(offsets) &&
-    offsets.length === panels.length &&
-    offsets.every((value) => value === -1 || value === 0 || value === 1)
-  )
+export function resetRailway(draft: RailwayDraft): RailwayDraft {
+  return { ...draft, order: [...draft.initial.order], offsets: [...draft.initial.offsets], keyword: '' }
 }
 
-export function validRailway(draft: RailwayDraft) {
+export function movePanel(draft: RailwayDraft, id: number, index: number, x: number): RailwayDraft {
+  const order = [...draft.order]
+  order.splice(order.indexOf(id), 1)
+  order.splice(Math.max(0, Math.min(order.length, index)), 0, id)
+  const offsets = [...draft.offsets]
+  offsets[id] = Math.max(minOffset, Math.min(maxOffset, Math.round(x)))
+  return { ...draft, order, offsets }
+}
+
+function validText(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 32
+}
+function validInputs(draft: RailwayDraft) {
   return (
-    !!draft &&
-    validOffsets(draft.offsets) &&
     Array.isArray(draft.entries) &&
     draft.entries.length === panels.length &&
-    draft.entries.every((value) => typeof value === 'string' && value.length <= 32) &&
-    typeof draft.keyword === 'string' &&
-    draft.keyword.length <= 32
+    draft.entries.every(validText) &&
+    validText(draft.keyword)
+  )
+}
+function validRailway(draft: RailwayDraft) {
+  return (
+    !!draft &&
+    draft.version === 9 &&
+    !!draft.initial &&
+    validLayout(draft.initial) &&
+    farEnough(draft.initial) &&
+    validLayout(draft) &&
+    validInputs(draft)
   )
 }
 
-// Only the rail ends at a seam count. Interior bends and letters do not participate.
-function ends(tracks: Track[], edge: number, offset: number) {
-  return tracks
-    .flatMap((track) => [track[0], track[track.length - 1]])
-    .filter(([, y]) => y === edge)
-    .map(([x]) => x + offset)
-    .sort((a, b) => a - b)
-}
-
-export function connected(offsets: number[]) {
-  if (!validOffsets(offsets)) return false
-  let previous = ends(fixedTracks, 0, 0)
-  for (const [i, panel] of panels.entries()) {
-    const top = ends(panel.tracks, 0, offsets[i])
-    if (previous.length !== top.length || previous.some((x, j) => x !== top[j])) return false
-    previous = ends(panel.tracks, 2, offsets[i])
+export function restoreRailway(saved?: RailwayDraft) {
+  if (saved && validRailway(saved)) return saved
+  // Pre-v9 has the same five fields but no order and incompatible horizontal stops.
+  const fresh = initialRailway()
+  if (saved && validInputs(saved)) {
+    fresh.entries = saved.entries
+    fresh.keyword = saved.keyword
   }
-  return previous.length === 0
+  if (saved?.version === 9 && saved.initial && validLayout(saved.initial) && farEnough(saved.initial)) {
+    return {
+      ...fresh,
+      initial: saved.initial,
+      order: [...saved.initial.order],
+      offsets: [...saved.initial.offsets],
+    }
+  }
+  return fresh
 }
 
 // Transliterate independently of the clue, so moving an answer to another row
@@ -225,11 +128,11 @@ export function panelReading(input: string) {
   return normalizeAnswer(input).replace(terms, (term) => readings[term])
 }
 
-export function letterCells(panel: Panel, input: string) {
+export function letterCells(panel: (typeof panels)[number], input: string) {
   const letters = Array.from(panelReading(input))
-  return panel.centers.map((x, index) => ({
+  return panel.centers.map(([x, y], index) => ({
     x,
-    y: 1,
+    y,
     letter: /[ぁ-ゖー]/u.test(letters[index] ?? '') ? letters[index] : '',
   }))
 }
@@ -237,7 +140,7 @@ export function letterCells(panel: Panel, input: string) {
 export function railwayComplete(draft: RailwayDraft) {
   return (
     validRailway(draft) &&
-    connected(draft.offsets) &&
+    connected(draft) &&
     panels.every((panel, i) => panelReading(draft.entries[i]) === panel.reading)
   )
 }

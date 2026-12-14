@@ -36,7 +36,7 @@ import {
 import { Postmark } from './Ornament.tsx'
 import { createReader } from './readings.ts'
 import { demoSerial } from './serial.ts'
-import { initialRailway, type RailwayDraft } from './q01.ts'
+import type { RailwayDraft } from './q01.ts'
 import { Railway } from './Railway.tsx'
 
 export function createRuby() {
@@ -347,23 +347,25 @@ export function Question({
   const [text, setText] = useState('')
   const [error, setError] = useState(false)
   const [show, setShow] = useState(false)
+  const composing = useRef(false)
   const ruby = createRuby()
   const result = state.results[p.id]
   const count = state.hints[p.id] || 0
-  const railway = p.id === 'Q01' ? (state.q01 ?? initialRailway()) : undefined
+  const isRailway = p.id === 'Q01'
+  const railway = isRailway ? state.q01 : undefined
   const answer = railway?.keyword ?? text
   function updateRailway(next: RailwayDraft) {
     setError(false)
     onRailwayChange?.(next)
   }
   return (
-    <div className={railway ? 'question railway-question' : 'question'}>
+    <div className={isRailway ? 'question railway-question' : 'question'}>
       <article className="paper brief">
         <small>
           {p.id}　／　{ruby(places[p.place][1])}
         </small>
         <h3>{ruby(p.prompt)}</h3>
-        {!railway && (
+        {!isRailway && (
           <div className="prototype">
             <strong>仮問題・進行テスト用</strong>
             <br />
@@ -392,6 +394,7 @@ export function Question({
         <form
           onSubmit={(e) => {
             e.preventDefault()
+            if (railway && composing.current) return
             setError(!submit({ type: 'answer', text: answer }))
           }}
         >
@@ -403,6 +406,12 @@ export function Question({
               autoCapitalize="none"
               placeholder="ここに入力"
               maxLength={railway ? 32 : undefined}
+              onCompositionStart={() => {
+                composing.current = true
+              }}
+              onCompositionEnd={() => {
+                composing.current = false
+              }}
               value={answer}
               onChange={(e) => {
                 if (railway) updateRailway({ ...railway, keyword: e.target.value })
@@ -417,7 +426,7 @@ export function Question({
           {error && (
             <p role="alert">
               {railway
-                ? '穴埋め、線路のつながり、キーワードをもう一度確かめよう。'
+                ? 'もう一度、線路と記録を確認しよう。'
                 : '答えが違うようです。もう一度試してみよう。'}
             </p>
           )}
@@ -478,7 +487,7 @@ export function Guide({ showSerial = false }: { showSerial?: boolean }) {
         「謎解き」タブに赤い印が付いたら、答えをひらがな・カタカナ・漢字で入力してください。正解すると、分かったことが通信に届きます。
       </p>
       <p>
-        Q01は記念碑の言葉を埋め、線路の各段を指か左右のボタンで動かします。Q02以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
+        Q01は碑文の言葉を埋め、線路の各段を指で動かします。小問の番号を選んで上下左右のボタンでも動かせます。Q02以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
       </p>
       <p>
         章の終わりに「次の章へ」を押すと、次の通信が始まります。調査手帳で過去の問題と章ごとの通信を、資料で受け取った手紙や記録を見返せます。同じ端末・ブラウザに進行が自動保存されます。
