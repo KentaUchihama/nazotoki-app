@@ -39,8 +39,8 @@ test('通信・資料・目的地・問題の原文を空白や改行も含め�
     for (const message of messages) if ('text' in message) texts.push(message.text)
     if (action.type === 'reply') texts.push(action.text)
     if (action.type === 'puzzle') {
-      const { prompt, gimmick, hints } = action.question
-      texts.push(prompt, gimmick, ...hints)
+      const { prompt, gimmick, hints, discovery } = action.question
+      texts.push(prompt, gimmick, ...hints, discovery)
     }
   }
   for (const text of texts) {

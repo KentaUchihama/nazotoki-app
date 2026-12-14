@@ -932,6 +932,9 @@ nav button[aria-current] {
   border-bottom: 1px solid #dac597;
   gap: 8px;
 }
+.book-row b + span {
+  text-wrap: balance;
+}
 .book-row small {
   white-space: nowrap;
   color: var(--rust);
@@ -1161,6 +1164,12 @@ dialog::backdrop {
 .brief h3 {
   margin-top: 10px;
   font-size: 18px;
+}
+.brief > p {
+  margin-top: 10px;
+  white-space: pre-line;
+  line-height: 1.85;
+  text-wrap: pretty;
 }
 .prototype {
   font-size: 14px;

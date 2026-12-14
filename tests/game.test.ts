@@ -7,7 +7,6 @@ import {
   hint,
   historyOf,
   isCorrect,
-  keyword,
   ready,
   restore,
   reveal,
@@ -26,7 +25,7 @@ function finish(s: State, skip = false) {
   const state = readScene(s)
   const a = current(state).action
   if (a.type === 'puzzle')
-    return advance(state, skip ? { type: 'skip' } : { type: 'answer', text: keyword(a.question) })
+    return advance(state, skip ? { type: 'skip' } : { type: 'answer', text: a.question.answer })
   if (a.type === 'ending') return state
   return advance(state, a)
 }
@@ -38,21 +37,52 @@ function until(id: string) {
   }
   throw Error(id)
 }
-test('stable scene IDs, one final action, full prototype sequence', () => {
+test('stable scene IDs, one final action, all 15 official answers and their spellings', () => {
   assert.equal(new Set(scenes.map((s) => s.id)).size, scenes.length)
   assert.equal(scenes.filter((s) => s.action.type === 'ending').length, 1)
   assert.equal(scenes.at(-1)?.action.type, 'ending')
   const questions = scenes.flatMap((s) => (s.action.type === 'puzzle' ? [s.action.question] : []))
-  assert.equal(questions.length, 15)
+  const answers = [
+    ['はじまり', 'ハジマリ', '始まり'],
+    ['じっけんしつ', 'ジッケンシツ', '実験室'],
+    ['でんぱ', 'デンパ', '電波', 'ﾃﾞﾝﾊﾟ'],
+    ['きしゃどう', 'キシャドウ', '汽車道'],
+    ['にふだ', 'ニフダ', '荷札'],
+    ['みらい', 'ミライ', '未来'],
+    ['あかれんが', 'アカレンガ', '赤煉瓦', '赤レンガ', '赤れんが'],
+    ['むじゅん', 'ムジュン', '矛盾'],
+    ['ありばい', 'アリバイ', '不在証明'],
+    ['じむしつ', 'ジムシツ', '事務室'],
+    ['ぞうのはな', 'ゾウノハナ', '象の鼻', '象ノ鼻'],
+    ['おもかげ', 'オモカゲ', '面影'],
+    ['しんじつ', 'シンジツ', '真実'],
+    ['さっかく', 'サッカク', '錯覚'],
+    ['うけつぐこころ', 'ウケツグココロ', '受け継ぐ心', '受け継ぐこころ', 'うけつぐ心'],
+  ]
+  assert.equal(questions.length, answers.length)
+  assert.equal(new Set(questions.map((p) => p.discovery)).size, 15)
   questions.forEach((p, i) => {
     const num = (i + 1).toString().padStart(2, '0')
     assert.equal(p.id, 'Q' + num)
-    assert.equal(p.answer, i < 14 ? null : 'かわらぬおもい')
-    assert.equal(p.prototypeAnswer, i < 14 ? 'test' + num : null)
-    assert.ok(!isCorrect(p, ''))
+    assert.equal(p.answer, answers[i][0])
+    assert.ok(p.discovery.trim())
+    for (const text of answers[i]) assert.ok(isCorrect(p, '　' + text + ' '), p.id + text)
+    for (const text of [
+      '',
+      '　',
+      'test' + num,
+      'かわらぬおもい',
+      'カワラヌオモイ',
+      '変わらぬ思い',
+      p.answer + 'あ',
+    ])
+      assert.ok(!isCorrect(p, text), p.id + text)
+    for (const [j, variants] of answers.entries()) {
+      if (j !== i) for (const text of variants) assert.ok(!isCorrect(p, text), p.id + text)
+    }
   })
-  assert.ok(isCorrect(questions[0], ' ＴＥＳＴ０１ '))
-  assert.ok(isCorrect(questions[14], 'カワラヌオモイ'))
+  assert.ok(!isCorrect(questions[0], ' ＴＥＳＴ０１ '))
+  assert.ok(isCorrect(questions[14], '受け継ぐ　心'))
 })
 test('only shown materials and ready locations are available', () => {
   let state = start()
@@ -85,6 +115,68 @@ test('hint state, skips and answers are independent and durable', () => {
   assert.equal(finish(saved).results.Q01, 'solved')
   assert.notDeepEqual(finish(saved), finish(saved, true))
 })
+test('全問で正解の直後に一度だけ発見を伝え、タップ後に元の会話・資料を解放する', () => {
+  for (const { id, action } of scenes) {
+    if (action.type !== 'puzzle') continue
+    const p = action.question
+    const before = readScene(until(id))
+    const { threads, docs, puzzles, locations } = historyOf(before)
+    const previous = threads.at(-1)!
+    const wrong = advance(before, { type: 'answer', text: '誤答' })
+    assert.equal(wrong, before)
+    const solved = advance(before, { type: 'answer', text: p.answer })
+    const saved = restore(JSON.stringify(solved))
+    assert.deepEqual(saved, solved)
+    assert.equal(deliveryFor(saved).type, 'tap')
+    assert.equal(advance(saved, { type: 'skip' }), saved)
+    const waiting = historyOf(saved)
+    assert.deepEqual(waiting.docs, docs)
+    assert.deepEqual(waiting.puzzles, puzzles)
+    assert.deepEqual(waiting.locations, locations)
+    const expected = [
+      ...previous,
+      { type: 'result', puzzle: p, result: 'solved' },
+      { type: 'narration', text: p.discovery },
+    ]
+    assert.deepEqual(waiting.threads.at(-1), expected)
+    const resumed = restore(JSON.stringify(reveal(saved)))
+    const first = current(resumed).messages[0]
+    assert.deepEqual(historyOf(resumed).threads.at(-1), [...expected, first])
+
+    const skipped = restore(JSON.stringify(advance(before, { type: 'skip' })))
+    assert.equal(skipped.currentEventId, resumed.currentEventId)
+    assert.deepEqual(historyOf(skipped).threads.at(-1), [
+      ...previous,
+      { type: 'result', puzzle: p, result: 'skipped' },
+      first,
+    ])
+    assert.throws(() => restore(JSON.stringify({ ...skipped, shown: 0 })))
+  }
+})
+test('旧版のセーブから既読位置・スキップ・ヒントを引き継ぎ、正式解答で履歴を再構築する', () => {
+  const legacy = {
+    schemaVersion: 2,
+    currentEventId: 'memory',
+    shown: 2,
+    results: { Q01: 'solved', Q02: 'skipped', Q03: 'solved' },
+    hints: { Q01: 2 },
+  }
+  const state = restore(JSON.stringify(legacy))
+  assert.deepEqual(state, legacy)
+  const { threads, puzzles } = historyOf(state)
+  assert.deepEqual(
+    puzzles.map((p) => p.answer),
+    ['はじまり', 'じっけんしつ', 'でんぱ'],
+  )
+  assert.deepEqual(threads[1].slice(-2), current(state).messages.slice(0, 2))
+  const narrations = threads
+    .flat()
+    .filter((line) => line.type === 'narration')
+    .map((line) => line.text)
+  assert.ok(narrations.includes(puzzles[0].discovery))
+  assert.ok(!narrations.includes(puzzles[1].discovery))
+  assert.ok(narrations.includes(puzzles[2].discovery))
+})
 for (const skip of [false, true])
   test(skip ? 'all skips through ending' : 'all keywords through ending', () => {
     let state = start()
@@ -95,7 +187,7 @@ for (const skip of [false, true])
       assert.ok(scene.chapter === lastChapter || scene.chapter === lastChapter + 1)
       lastChapter = scene.chapter
       for (const [i, line] of scene.messages.entries()) {
-        if (i) state = reveal(state)
+        if (i || state.shown === 0) state = reveal(state)
         if ('doc' in line) seen.push(line.doc)
         const saved = restore(JSON.stringify(state))
         assert.deepEqual(historyOf(saved), historyOf(state))
@@ -231,12 +323,12 @@ test('章末の返信を一度だけ記録し、再開しても送信した章�
 })
 
 test('short messages advance automatically, long or important lines wait for one tap', () => {
-  const contact = until('connected')
+  const contact = reveal(until('connected'))
   assert.equal(deliveryFor(contact).type, 'auto')
   assert.equal(deliveryFor(reveal(contact)).type, 'auto')
   assert.equal(deliveryFor(readScene(contact)).type, 'action')
 
-  const long = until('memory')
+  const long = reveal(until('memory'))
   assert.equal(deliveryFor(long).type, 'tap')
   const shortImportant = reveal(long)
   assert.equal(shortImportant.shown, 2)
@@ -248,9 +340,10 @@ test('short messages advance automatically, long or important lines wait for one
 
 test('give the next important line a beat and let scene actions take precedence', () => {
   const ordinary = deliveryFor(until('rail'))
-  const dramatic = deliveryFor(until('signal'))
+  const signal = reveal(until('signal'))
+  const dramatic = deliveryFor(signal)
   assert.ok(ordinary.type === 'auto' && dramatic.type === 'auto' && dramatic.delay > ordinary.delay)
-  assert.equal(deliveryFor(reveal(until('signal'))).type, 'tap')
+  assert.equal(deliveryFor(reveal(signal)).type, 'tap')
   assert.equal(deliveryFor(until('to-dock')).type, 'action')
   assert.equal(deliveryFor(until('end')).type, 'action')
 })

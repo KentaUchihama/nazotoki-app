@@ -34,6 +34,8 @@ export function deliveryFor(state: State) {
   const messages = current(state).messages
   const next = messages[state.shown]
   if (!next) return { type: 'action' } as const
+  // After a correct answer, the discovery is the last line until the player taps.
+  if (state.shown === 0) return { type: 'tap' } as const
 
   const line = messages[state.shown - 1]
   const length = 'text' in line ? Array.from(line.text.trim()).length : 0
@@ -48,14 +50,15 @@ export function reveal(state: State): State {
   const length = current(state).messages.length
   return { ...state, shown: Math.min(state.shown + 1, length) }
 }
-export const keyword = (p: Puzzle) => p.answer ?? p.prototypeAnswer!
-export function isCorrect(p: Puzzle, input: string) {
-  const normal = input
+function normalizeAnswer(input: string) {
+  return input
     .normalize('NFKC')
     .replace(/\s/g, '')
-    .toLowerCase()
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96))
-  return normal === keyword(p)
+}
+export function isCorrect(p: Puzzle, input: string) {
+  const normal = normalizeAnswer(input)
+  return normal === p.answer || p.aliases.some((alias) => normal === normalizeAnswer(alias))
 }
 export function hint(state: State): State {
   const a = current(state).action
@@ -78,7 +81,8 @@ export function advance(state: State, cmd: Command): State {
     results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
   } else if (cmd.type !== a.type) return state
   const next = scenes[scenes.indexOf(scene) + 1]
-  return { ...state, results, currentEventId: next.id, shown: initialShown(next) }
+  const shown = cmd.type === 'answer' ? 0 : initialShown(next)
+  return { ...state, results, currentEventId: next.id, shown }
 }
 
 export type Line =
@@ -111,8 +115,11 @@ export function historyOf(state: State) {
     if (live) break
     if (a.type === 'reply') lines.push({ type: 'message', speaker: 'me', text: a.text })
     if (a.type === 'arrive') lines.push({ type: 'visit', place: a.place })
-    if (a.type === 'puzzle')
-      lines.push({ type: 'result', puzzle: a.question, result: state.results[a.question.id] })
+    if (a.type === 'puzzle') {
+      const result = state.results[a.question.id]
+      lines.push({ type: 'result', puzzle: a.question, result })
+      if (result === 'solved') lines.push({ type: 'narration', text: a.question.discovery })
+    }
   }
   return { threads, docs: [...docs], puzzles, locations, version }
 }
@@ -126,12 +133,19 @@ export function restore(raw: string): State {
     state.schemaVersion !== 2 ||
     !scene ||
     !Number.isInteger(state.shown) ||
-    state.shown < initialShown(scene) ||
+    state.shown < 0 ||
     state.shown > scene.messages.length ||
     !record(state.results) ||
     !record(state.hints)
   )
     throw Error('Invalid save')
+  // Existing v2 saves keep their original message counts. Zero also represents
+  // the moment before the first message following a solved puzzle.
+  if (state.shown === 0 && scene.messages.length) {
+    const previous = scenes[scenes.indexOf(scene) - 1]?.action
+    if (previous?.type !== 'puzzle' || state.results[previous.question.id] !== 'solved')
+      throw Error('Invalid progress')
+  }
   const { puzzles } = historyOf(state)
   const done = puzzles.filter((p) => scene.action.type !== 'puzzle' || scene.action.question.id !== p.id)
   if (

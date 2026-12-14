@@ -22,14 +22,17 @@ export type Action =
   | { type: 'nextChapter' }
   | { type: 'ending' }
 export type Scene = { id: string; chapter: number; messages: Message[]; action: Action }
-export type Puzzle = {
+type Solution = {
+  answer: string
+  aliases: string[]
+  discovery: string
+}
+export type Puzzle = Solution & {
   id: string
   prompt: string
   place: Place
   gimmick: string
   hints: string[]
-  answer: string | null
-  prototypeAnswer: string | null
 }
 const n = (text: string): Message => ({ type: 'narration', text })
 const k = (text: string): Dialogue => ({ type: 'message', speaker: 'k', text })
@@ -42,7 +45,14 @@ const reply = (text: string): Action => ({ type: 'reply', text })
 const read = (doc: Doc): Action => ({ type: 'read', doc })
 const next = (label: string): Action => ({ type: 'next', label })
 const nextChapter = { type: 'nextChapter' } as const
-const q = (num: number, place: Place, prompt: string, gimmick: string, hint: string): Action => {
+const q = (
+  num: number,
+  place: Place,
+  prompt: string,
+  gimmick: string,
+  hint: string,
+  solution: Solution,
+): Action => {
   const code = String(num).padStart(2, '0')
   return {
     type: 'puzzle',
@@ -51,9 +61,8 @@ const q = (num: number, place: Place, prompt: string, gimmick: string, hint: str
       place,
       prompt,
       gimmick,
-      answer: num === 15 ? 'かわらぬおもい' : null,
-      prototypeAnswer: num === 15 ? null : 'test' + code,
-      hints: [hint, '試作版では操作の謎は未実装です。下のテスト用キーワードで先に進めます。'],
+      ...solution,
+      hints: [hint, '謎の操作は試作中です。「試作用に解答を表示」で、この問題の答えを確認できます。'],
     },
   }
 }
@@ -101,6 +110,11 @@ export const scenes: Scene[] = [
       '手紙と記念碑を手掛かりに、通信を開く言葉を探そう。',
       '手紙の折り目と碑文',
       '手紙の折り目と、駅に残る文字に注目しよう。',
+      {
+        answer: 'はじまり',
+        aliases: ['始まり', '始り'],
+        discovery: 'すべての始まりは、この駅だった。\n百年以上の時を超えた調査が、ここから始まる。',
+      },
     ),
   ),
   scene(
@@ -144,6 +158,11 @@ export const scenes: Scene[] = [
       '取材先の図面と、今のドックの形を照らし合わせよう。',
       '図形と設計図の重ね合わせ',
       '石壁の段差を、上から見た形で考えよう。',
+      {
+        answer: 'じっけんしつ',
+        aliases: ['実験室'],
+        discovery: '図面と石壁の形が重なった。航太郎が取材した発明品の実験室は、ここにあったのだ。',
+      },
     ),
   ),
   scene(
@@ -160,6 +179,11 @@ export const scenes: Scene[] = [
       '記録の数字と配置から、実験の手掛かりを読み取ろう。',
       '数字と配置の規則',
       '取材手帳に登場する実験の場面を振り返ろう。',
+      {
+        answer: 'でんぱ',
+        aliases: ['電波'],
+        discovery: '発明品は、遠く離れた場所から届く電波を受信するための装置だった。',
+      },
     ),
   ),
   scene(
@@ -186,6 +210,11 @@ export const scenes: Scene[] = [
       '荷札の文字を組み直し、木箱の運び方を探ろう。',
       '荷札の並べ替え',
       '箱が船渠を出て、どこを通っていったかを考えよう。',
+      {
+        answer: 'きしゃどう',
+        aliases: ['汽車道'],
+        discovery: '発明品を運んだ鉄道の跡は、今も汽車道として残っている。',
+      },
     ),
   ),
   scene(
@@ -215,6 +244,11 @@ export const scenes: Scene[] = [
       '線路跡と略図から、貨車が通った道をつなごう。',
       '地図の点を結ぶ',
       '貨物引渡証と略図の番号を比べよう。',
+      {
+        answer: 'にふだ',
+        aliases: ['荷札'],
+        discovery: '荷札の番号が、引渡証と略図の両方にある。発明品を積んだ貨車を特定する手掛かりだ。',
+      },
     ),
   ),
   scene(
@@ -233,6 +267,11 @@ export const scenes: Scene[] = [
       '鉄橋の形を手掛かりに、実験の符号を解読しよう。',
       '橋の図形と暗号',
       '繰り返し現れる形を探してみよう。',
+      {
+        answer: 'みらい',
+        aliases: ['未来'],
+        discovery: '装置が受信した情報は、遠く離れた場所からではなく、遠い未来から届いていた。',
+      },
     ),
   ),
   scene(
@@ -257,6 +296,11 @@ export const scenes: Scene[] = [
       '引渡証と搬入簿を照合して、装置が届いた倉庫を特定しよう。',
       '貨物記録の照合',
       '荷物の番号と重さを照らし合わせよう。',
+      {
+        answer: 'あかれんが',
+        aliases: ['赤レンガ', '赤煉瓦', 'あか煉瓦'],
+        discovery: '発明品が保管されていたのは、今の赤レンガ倉庫だった。',
+      },
     ),
   ),
   scene('before', 2, [k('第二号倉庫だね。そっちにも倉庫の記録はあるかい？'), doc('old')], read('old')),
@@ -290,6 +334,11 @@ export const scenes: Scene[] = [
       '現代の台帳と目の前の建物を比べ、矛盾を見つけよう。',
       '建物の形と荷札',
       '手帳で台帳の二つの版を読み比べよう。',
+      {
+        answer: 'むじゅん',
+        aliases: ['矛盾'],
+        discovery: '目の前に並ぶ二棟の倉庫。\nこの景色と台帳の記録は、明らかに矛盾している。',
+      },
     ),
   ),
   scene(
@@ -309,6 +358,12 @@ export const scenes: Scene[] = [
       '盗難が起きた時間帯と航太郎の居場所を照合しよう。',
       '時系列の比較と文字抽出',
       '装置の確認から紛失までの時間を勤務録と重ねよう。',
+      {
+        answer: 'ありばい',
+        aliases: ['不在証明'],
+        discovery:
+          '倉庫日誌と新聞社の勤務録を照らし合わせると、航太郎のアリバイを裏付ける手掛かりが見つかった。',
+      },
     ),
   ),
   scene(
@@ -358,6 +413,11 @@ export const scenes: Scene[] = [
       '二つの時代の図面を比べて、必要な帳簿を絞り込もう。',
       '新旧図面の比較',
       '二枚の図面で変わらない場所を基準にしよう。',
+      {
+        answer: 'じむしつ',
+        aliases: ['事務室'],
+        discovery: '臨時搬出簿を保管する事務室の位置が分かった。航太郎に伝えよう。',
+      },
     ),
   ),
   scene(
@@ -376,6 +436,11 @@ export const scenes: Scene[] = [
       '書簡と搬出簿、計画案を照合し、久世の行き先を探ろう。',
       '複数の資料の照合',
       '計画案の余白に目を向けよう。',
+      {
+        answer: 'ぞうのはな',
+        aliases: ['象の鼻', '象のはな', 'ぞうの鼻'],
+        discovery: '久世の行方を示す手掛かりは、計画案の余白にあった。打合せの場所は、象の鼻だ。',
+      },
     ),
   ),
   scene(
@@ -407,6 +472,11 @@ export const scenes: Scene[] = [
       '転車台の向きを変えて、残された軌道をたどろう。',
       '転車台の回転',
       '円の中心と線路の向きに注目しよう。',
+      {
+        answer: 'おもかげ',
+        aliases: ['面影'],
+        discovery: '役目を終えた転車台に、荷車が行き交った港の面影が今も残っている。',
+      },
     ),
   ),
   scene(
@@ -429,6 +499,12 @@ export const scenes: Scene[] = [
       '港づくりに携わった人々の記録を読み解こう。',
       '現地資料の文字抽出',
       '案内の中で、人と仕事のつながりを探そう。',
+      {
+        answer: 'しんじつ',
+        aliases: ['真実'],
+        discovery:
+          'たとえ信じていた人が事件に関わっていたとしても、真実から目を背けるわけにはいかない。',
+      },
     ),
   ),
   scene('to-wall', 5, [k('相棒、久世さんを見つけたよ。象の鼻の先を、じっと見ている。')], arrive('wall')),
@@ -460,6 +536,12 @@ export const scenes: Scene[] = [
       '防波堤と古地図を見比べ、受け継がれた風景を探そう。',
       '古地図の回転と比較',
       '陸と海の境に残る曲線に注目しよう。',
+      {
+        answer: 'さっかく',
+        aliases: ['錯覚'],
+        discovery:
+          '久世が見たのは、未来のほんの一部だった。港の歴史の途中を、その終わりだと思い込んだ。それが彼の錯覚だった。',
+      },
     ),
   ),
   scene(
@@ -496,6 +578,22 @@ export const scenes: Scene[] = [
       '手紙と十四の謎、目の前の景色から、久世に届ける七文字を導こう。',
       'これまでの調査と港の景色',
       '変わったものを取り除いたとき、何が残るだろう。',
+      {
+        answer: 'うけつぐこころ',
+        aliases: [
+          '受け継ぐ心',
+          '受け継ぐこころ',
+          'うけつぐ心',
+          '受けつぐ心',
+          '受けつぐこころ',
+          'うけ継ぐ心',
+          'うけ継ぐこころ',
+          '受継ぐ心',
+          '受継ぐこころ',
+        ],
+        discovery:
+          '街の姿も、建物の役目も、時代とともに変わっていく。\nそれでも、この街を大切にする心は、次の時代へと受け継がれていく。',
+      },
     ),
   ),
   scene(

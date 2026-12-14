@@ -557,7 +557,7 @@ function Game({ logout }: { logout: () => void }) {
                   <span>{ruby(places[p.place][1])}</span>
                   <small>
                     {state.results[p.id] === 'solved'
-                      ? '正解'
+                      ? '正解　' + p.answer
                       : state.results[p.id]
                         ? 'スキップ'
                         : '調査中'}

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import { DocumentViewer, templates } from './documents/DocumentViewer.tsx'
 import { RouteTemplate } from './documents/RouteTemplate.tsx'
-import { keyword, type State, type Command, type Line } from './game.ts'
+import type { State, Command, Line } from './game.ts'
 import { chapters, type Puzzle } from './story.ts'
 import {
   destinationMaps,
@@ -224,7 +224,7 @@ export function Thread({
         return (
           <button className="result" onClick={() => review(line.puzzle)}>
             {line.result === 'solved' ? <Check /> : <SkipForward />}
-            {line.puzzle.id}　{line.result === 'solved' ? '正解' : 'スキップ'}
+            {line.puzzle.id}　{line.result === 'solved' ? '正解　' + line.puzzle.answer : 'スキップ'}
             <ChevronRight />
           </button>
         )
@@ -358,15 +358,20 @@ export function Question({
           <br />
           操作案　{ruby(p.gimmick)}
         </div>
-        {result ? (
-          <strong>{result === 'skipped' ? 'スキップ済み' : '正解　' + keyword(p)}</strong>
-        ) : p.prototypeAnswer || show ? (
+        {result === 'solved' ? (
+          <>
+            <strong>正解　{p.answer}</strong>
+            <p>{ruby(p.discovery)}</p>
+          </>
+        ) : result === 'skipped' ? (
+          <strong>スキップ済み</strong>
+        ) : show ? (
           <div>
-            テスト用キーワード　<b className="code">{keyword(p)}</b>
+            解答　<b className="code">{p.answer}</b>
           </div>
         ) : (
           <button className="link" onClick={() => setShow(true)}>
-            試作用に最終解答を表示
+            試作用に解答を表示
           </button>
         )}
       </article>
@@ -449,7 +454,10 @@ export function Guide({ showSerial = false }: { showSerial?: boolean }) {
         <History /> 体験版の進め方
       </h3>
       <p>
-        「謎解き」タブに赤い印が付いたら、タブを開いてください。全15問の操作は試作中です。表示された仮解答を入力するか、スキップしてください。現地にいなくても最後まで遊べます。GPSは使いません。
+        「謎解き」タブに赤い印が付いたら、答えをひらがな・カタカナ・漢字で入力してください。正解すると、分かったことが通信に届きます。
+      </p>
+      <p>
+        全15問の操作は試作中です。「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。現地にいなくても最後まで遊べます。GPSは使いません。
       </p>
       <p>
         章の終わりに「次の章へ」を押すと、次の通信が始まります。調査手帳で過去の問題と章ごとの通信を、資料で受け取った手紙や記録を見返せます。同じ端末・ブラウザに進行が自動保存されます。
