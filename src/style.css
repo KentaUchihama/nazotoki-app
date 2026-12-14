@@ -998,11 +998,8 @@ dialog::backdrop {
   margin-top: 16px;
 }
 .guide h3,
-.by,
 .tools,
-.input,
-.route-diagram,
-.route-diagram > span {
+.input {
   display: flex;
   align-items: center;
 }
@@ -1060,19 +1057,6 @@ dialog::backdrop {
   font-weight: 700;
   color: #85532e;
 }
-.body {
-  white-space: pre-wrap;
-  line-height: 2;
-  margin-top: 1em;
-  line-break: strict;
-}
-.letter .body,
-.press .body {
-  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif;
-}
-.letter .body {
-  background: repeating-linear-gradient(transparent 0 calc(2em - 1px), #b1a07145 calc(2em - 1px) 2em);
-}
 .postmark {
   position: absolute;
   width: 26%;
@@ -1081,65 +1065,6 @@ dialog::backdrop {
   color: #aa3824;
   transform: rotate(-13deg);
   opacity: 0.72;
-}
-.letter h2 {
-  padding-right: 23%;
-}
-.letter small {
-  display: block;
-  width: 72%;
-  line-height: 1.6;
-}
-.by {
-  margin-top: 14px;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: bold;
-}
-.by .face {
-  width: 36px;
-  height: 36px;
-}
-.press {
-  text-align: center;
-}
-.press h2 {
-  letter-spacing: 0.26em;
-  font-size: 32px;
-}
-.press .body {
-  text-align: justify;
-}
-.press .body:first-line {
-  font-weight: bold;
-  font-size: 19px;
-}
-.route-diagram {
-  margin-top: 20px;
-  justify-content: center;
-}
-.route-diagram i {
-  flex: 1;
-  border-top: 3px dashed #ab6b45;
-}
-.route-diagram > span {
-  flex-direction: column;
-  font-size: 12px;
-  gap: 5px;
-}
-.paper footer {
-  margin-top: 15px;
-  color: #766446;
-  font-size: 12px;
-  text-align: right;
-}
-.stamp {
-  display: inline-block;
-  border: 3px double;
-  color: var(--rust);
-  padding: 3px 9px;
-  margin-top: 12px;
-  transform: rotate(-4deg);
 }
 .ticket,
 .brief {

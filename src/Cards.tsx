@@ -20,6 +20,8 @@ import {
   TrainFront,
   X,
 } from 'lucide-react'
+import { DocumentViewer, templates } from './documents/DocumentViewer.tsx'
+import { RouteTemplate } from './documents/RouteTemplate.tsx'
 import { keyword, type State, type Command, type Line } from './game.ts'
 import { chapters, type Puzzle } from './story.ts'
 import {
@@ -122,47 +124,36 @@ export function Paper({ id, done }: { id: Doc; done?: () => void }) {
   const ruby = createRuby()
   // Keep the author's full reading together even if the title mentions only their given name.
   const author = d.from && ruby(people[d.from])
+  const label = ruby(d.label)
+  const title = ruby(d.title)
+  const Template = templates[d.template]
+  const drawing = d.template === 'route' && (
+    <RouteTemplate
+      stops={[
+        { icon: Landmark, label: ruby('船渠') },
+        { icon: TrainFront, label: '鉄橋' },
+        { icon: Ship, label: ruby('新港埠頭') },
+      ]}
+    />
+  )
   return (
-    <>
-      <article className={'paper ' + d.style}>
-        {d.style === 'letter' && <Postmark />}
-        <small>{ruby(d.label)}</small>
-        <h2>{ruby(d.title)}</h2>
-        {d.version && <b className="stamp">{d.version}</b>}
-        {d.from && (
-          <div className="by">
-            <Face who={d.from} />
-            <span>{author}</span>
-          </div>
-        )}
-        {d.style === 'map' && (
-          <div className="route-diagram">
-            <span>
-              <Landmark />
-              <span>{ruby('船渠')}</span>
-            </span>
-            <i />
-            <span>
-              <TrainFront />
-              鉄橋
-            </span>
-            <i />
-            <span>
-              <Ship />
-              <span>{ruby('新港埠頭')}</span>
-            </span>
-          </div>
-        )}
-        <div className="body">{ruby(d.body)}</div>
-        <footer>物語内の架空資料</footer>
+    <DocumentViewer>
+      <article className={'folio folio-' + d.template} data-document={id} aria-label={d.title}>
+        <Template id={id} doc={d} title={title} label={label} ruby={ruby} drawing={drawing} />
       </article>
+      {d.from && (
+        <footer className="document-caption">
+          <Face who={d.from} />
+          <span>{author}</span>
+        </footer>
+      )}
       {done && (
         <button className="primary" onClick={done}>
           {id === 'last' ? '手紙を閉じる' : '読んで先へ進む'}
           <ArrowRight />
         </button>
       )}
-    </>
+    </DocumentViewer>
   )
 }
 
