@@ -129,12 +129,22 @@ test('only shown materials and ready locations are available', () => {
 test('hint state, skips and answers are independent and durable', () => {
   let state = until('station')
   for (let i = 0; i < 5; i++) state = hint(state)
-  assert.equal(state.hints.Q01, 4)
+  assert.equal(state.hints.Q01, 3)
   const saved = restore(JSON.stringify(state))
   assert.deepEqual(saved, state)
   assert.equal(finish(saved, true).results.Q01, 'skipped')
   assert.equal(finish(saved).results.Q01, 'solved')
   assert.notDeepEqual(finish(saved), finish(saved, true))
+})
+test('Q01 旧ヒント4まで開いた記録はプレイ中もクリア後も3段階で再開する', () => {
+  const active = until('station')
+  for (const state of [active, finish(active), finish(active, true)]) {
+    const old = { ...state, hints: { Q01: 4 } }
+    const restored = restore(JSON.stringify(old))
+    assert.deepEqual(restored, { ...state, hints: { Q01: 3 } })
+    assert.deepEqual(restore(JSON.stringify(restored)), restored)
+    assert.throws(() => restore(JSON.stringify({ ...old, hints: { Q01: 5 } })), /Invalid progress/)
+  }
 })
 test('全問で正解の直後に一度だけ発見を伝え、タップ後に元の会話・資料を解放する', () => {
   for (const { id, action } of scenes) {

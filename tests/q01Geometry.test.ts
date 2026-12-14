@@ -3,7 +3,10 @@ import test from 'node:test'
 import data from '../src/q01_verified_geometry.json' with { type: 'json' }
 import {
   bottom,
+  bottomMarks,
   top,
+  topMarks,
+  postmarkRoute,
   connected,
   fixedTracks,
   fixedLength,
@@ -221,7 +224,7 @@ test('Q01 自己交差・重複・端点接触を禁止し、全交差と橋・�
   }
 })
 
-test('Q01 上端から接続口を追い、頂点間の実測距離と通過した文字中心を検証', () => {
+test('Q01 各印から実際の接続口をたどり、消印に対応する経路と通過文字を検証', () => {
   const { order, offsets } = solutions[0]
   const used = new Set<Track>()
   const paths = top.map((start, index) => {
@@ -248,28 +251,29 @@ test('Q01 上端から接続口を追い、頂点間の実測距離と通過し�
       rows.push(letters.size - before)
       x = track.at(-1)![0] + dx
     }
-    assert.equal(x, bottom[index])
+    const end = bottom.indexOf(x)
+    assert.notEqual(end, -1)
     const word = [...letters]
       .sort(([a], [b]) => a - b)
       .map(([, letter]) => letter)
       .join('')
-    return { length, word, rows }
+    return { from: topMarks[index], to: bottomMarks[end], length, word, rows }
   })
   assert.equal(used.size, 15)
   assert.deepEqual(
     paths.map((p) => p.length),
     data.lengths,
   )
-  const longest = Math.max(...paths.map((p) => p.length))
-  assert.equal(paths.filter((p) => p.length === longest).length, 1)
-  assert.equal(paths.find((p) => p.length === longest)?.word, 'はじまり')
-  for (const p of paths.filter((p) => p.length !== longest)) {
-    const ratio = longest / p.length
-    assert.ok(ratio >= 1.4 && ratio <= 1.6)
-  }
   assert.deepEqual(
-    paths.map((p) => p.word),
-    ['はじまり', 'こうえき', 'いわ'],
+    paths.map(({ from, to, word }) => [from, to, word]),
+    [
+      ['△', '○', 'はじまり'],
+      ['○', '□', 'こうえき'],
+      ['□', '△', 'いわ'],
+    ],
   )
-  assert.deepEqual(paths[0].rows, [1, 1, 0, 1, 1])
+  const matches = paths.filter(({ from, to }) => from === postmarkRoute[0] && to === postmarkRoute[1])
+  assert.equal(matches.length, 1)
+  assert.equal(matches[0].word, 'はじまり')
+  assert.deepEqual(matches[0].rows, [1, 1, 0, 1, 1])
 })

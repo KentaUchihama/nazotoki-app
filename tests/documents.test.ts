@@ -28,6 +28,13 @@ test('資料の表示内容と操作', async (t) => {
       assert.ok(text(view).includes(doc.label))
       if (doc.version) assert.ok(text(view).includes(doc.version))
       assert.doesNotMatch(view, /物語内の架空資料/)
+      if (id === 'first') {
+        assert.match(view, /aria-label="横濱 1913\.11 △ → ○"/)
+        assert.match(view, /class="postmark-route"/)
+        assert.doesNotMatch(view, /JAPAN/)
+      } else {
+        assert.doesNotMatch(view, /postmark-route/)
+      }
       assert.equal(view.includes('document-caption'), Boolean(doc.from))
       assert.doesNotMatch(view, /読んで先へ進む|手紙を閉じる/)
     })

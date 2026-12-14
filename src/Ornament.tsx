@@ -35,9 +35,35 @@ export function Wings() {
   )
 }
 
-export function Postmark() {
+const markPaths = {
+  '△': 'M0 -5 L5 5 H-5 Z',
+  '○': 'M0 -5 A5 5 0 1 1 0 5 A5 5 0 1 1 0 -5 Z',
+  '□': 'M-5 -5 H5 V5 H-5 Z',
+}
+type Mark = keyof typeof markPaths
+type MarkProps = { mark: Mark; x: number; y: number; scale?: number }
+
+export function RouteMark({ mark, x, y, scale = 1 }: MarkProps) {
   return (
-    <svg viewBox="0 0 132 72" className="postmark" aria-hidden="true">
+    <path
+      d={markPaths[mark]}
+      transform={`translate(${x} ${y}) scale(${scale})`}
+      stroke="currentColor"
+      strokeWidth="1.35"
+      strokeLinejoin="round"
+    />
+  )
+}
+
+export function Postmark({ route }: { route?: readonly [Mark, Mark] }) {
+  return (
+    <svg
+      viewBox="0 0 132 72"
+      className="postmark"
+      role={route ? 'img' : undefined}
+      aria-label={route ? `横濱 1913.11 ${route.join(' → ')}` : undefined}
+      aria-hidden={route ? undefined : true}
+    >
       <g fill="none" stroke="currentColor" strokeWidth="1.2">
         <circle cx="95" cy="36" r="34" />
         <circle cx="95" cy="36" r="31" />
@@ -53,9 +79,17 @@ export function Postmark() {
         <text x="95" y="40" fontSize="13">
           1913.11
         </text>
-        <text x="95" y="58" fontSize="9">
-          JAPAN
-        </text>
+        {route ? (
+          <g className="postmark-route" fill="none">
+            <RouteMark mark={route[0]} x={81} y={53.5} />
+            <path d="M89 53.5H101 M97 50L101 53.5L97 57" stroke="currentColor" strokeWidth="1.35" />
+            <RouteMark mark={route[1]} x={109} y={53.5} />
+          </g>
+        ) : (
+          <text x="95" y="58" fontSize="9">
+            JAPAN
+          </text>
+        )}
       </g>
     </svg>
   )

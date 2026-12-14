@@ -14,6 +14,8 @@
   letter-spacing: 0.015em;
   font-size: clamp(16px, 4.4vw, 19px);
   white-space: pre-line;
+  text-wrap: balance;
+  word-break: auto-phrase;
 }
 .railway-question .brief small {
   font-size: 13px;
@@ -188,6 +190,10 @@
 .rail-map .gap {
   stroke: #f6e4bd;
   stroke-width: 0.28;
+}
+.rail-marks {
+  color: #4d2e1a;
+  fill: #edcf9c;
 }
 .rail-bridge rect {
   fill: #fffbed;

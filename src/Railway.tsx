@@ -1,10 +1,13 @@
 import { memo, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Maximize2, RotateCcw, TrainFront, X } from 'lucide-react'
+import { RouteMark } from './Ornament.tsx'
 import { letterCells, movePanel, resetRailway, type RailwayDraft } from './q01.ts'
 import {
   boardHeight,
   boardLeft,
   boardWidth,
+  bottom,
+  bottomMarks,
   bridgeLength,
   bridgeWidth,
   cellSize,
@@ -17,6 +20,8 @@ import {
   rowHeight,
   shiftX,
   sleeperWidth,
+  top,
+  topMarks,
   type Track,
 } from './q01Geometry.ts'
 import './railway.css'
@@ -33,7 +38,9 @@ type Drag = {
   y: number
   clientY: number
 }
-const height = boardHeight + fixedLength * 2
+// Leave space outside the fixed rail ends without changing the scale of the rows.
+const endBand = fixedLength + 2
+const height = boardHeight + endBand * 2
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 
 function TrackLine({ track }: { track: Track }) {
@@ -233,7 +240,7 @@ function Board({
         <div
           className="rail-tabs"
           style={{
-            gridTemplateRows: `${fixedLength}fr repeat(${panels.length}, ${rowHeight}fr) ${fixedLength}fr`,
+            gridTemplateRows: `${endBand}fr repeat(${panels.length}, ${rowHeight}fr) ${endBand}fr`,
           }}
         >
           {preview.order.map((id) =>
@@ -254,9 +261,9 @@ function Board({
         </div>
         <svg
           ref={board}
-          viewBox={`${boardLeft} ${-fixedLength} ${boardWidth} ${height}`}
+          viewBox={`${boardLeft} ${-endBand} ${boardWidth} ${height}`}
           role="img"
-          aria-label="線路と文字マス。左の番号は小問に対応します。"
+          aria-label={`線路と文字マス。左の番号は小問に対応します。上端は左から${topMarks.join('、')}。下端は左から${bottomMarks.join('、')}。`}
           onPointerMove={(event) => slide(event, false)}
           onPointerUp={(event) => slide(event, true)}
           onLostPointerCapture={() => setDrag(null)}
@@ -265,6 +272,20 @@ function Board({
           {fixedTracks.map((track, i) => (
             <TrackLine key={i} track={track} />
           ))}
+          <g className="rail-marks">
+            {top.map((x, i) => (
+              <RouteMark key={x} mark={topMarks[i]} x={x} y={-fixedLength} scale={0.25} />
+            ))}
+            {bottom.map((x, i) => (
+              <RouteMark
+                key={x}
+                mark={bottomMarks[i]}
+                x={x}
+                y={boardHeight + fixedLength}
+                scale={0.25}
+              />
+            ))}
+          </g>
           {layers.map((id) => {
             const row = preview.order.indexOf(id)
             const x = drag?.id === id ? drag.x : draft.offsets[id]

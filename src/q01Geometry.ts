@@ -29,6 +29,10 @@ export function dragSteps(deltaPx: number, widthPx: number) {
 
 export const top = data.ports[0]
 export const bottom = data.ports.at(-1)!
+// Marks are indexed by the fixed ports at each edge, never by a moving panel.
+export const topMarks = ['△', '○', '□'] as const
+export const bottomMarks = ['○', '□', '△'] as const
+export const postmarkRoute = ['△', '○'] as const
 export const fixedTracks: Track[] = [
   ...top.map((x): Track => [
     [x, -fixedLength],

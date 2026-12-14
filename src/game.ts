@@ -150,6 +150,8 @@ export function restore(raw: string): State {
   // Only generate a board for playable Q01. Older completed saves may have no worksheet.
   if (!puzzles.length) delete state.q01
   else if (state.q01 !== undefined || !state.results.Q01) state.q01 = restoreRailway(state.q01)
+  // Q01 used to have four hints. Keep fully revealed hints on active and completed saves.
+  if (state.hints.Q01 === 4) state.hints.Q01 = 3
   const done = puzzles.filter((p) => scene.action.type !== 'puzzle' || scene.action.question.id !== p.id)
   if (
     Object.keys(state.results).length !== done.length ||

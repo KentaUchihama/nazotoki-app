@@ -1,4 +1,5 @@
 import { Postmark } from '../Ornament.tsx'
+import { postmarkRoute } from '../q01Geometry.ts'
 import type { TemplateProps } from './DocumentViewer.tsx'
 
 export function LetterTemplate({ id, doc, title, label, ruby }: TemplateProps) {
@@ -8,7 +9,7 @@ export function LetterTemplate({ id, doc, title, label, ruby }: TemplateProps) {
       <h2>{title}</h2>
       {id === 'last' && <div className="archive-credit">{label}</div>}
       <div className="stationery">
-        {id === 'first' && <Postmark />}
+        {id === 'first' && <Postmark route={postmarkRoute} />}
         {id !== 'last' && <div className="letter-date">{label}</div>}
         <div className="transcript">
           {ruby(doc.body.slice(0, signature))}
