@@ -36,7 +36,7 @@ import {
   type State,
 } from './game.ts'
 import { Wings } from './Ornament.tsx'
-import { Destination, FileCard, Guide, LineView, Paper, Question, Sheet } from './Cards.tsx'
+import { createRuby, Destination, FileCard, Guide, Paper, Question, Sheet, Thread } from './Cards.tsx'
 import '@fontsource/shippori-mincho/800.css'
 import './style.css'
 
@@ -250,6 +250,7 @@ function App() {
     const displayedChapter = archive ?? chapter
     const [no, name] = chapters[displayedChapter]
     const puzzle = !waiting && a.type === 'puzzle' ? a.question : null
+    const ruby = createRuby()
     const ending = a.type === 'ending'
     function controls() {
       if (archive !== null)
@@ -301,7 +302,7 @@ function App() {
           return (
             <button className="reply" onClick={() => submit(a)}>
               <Send size={19} />
-              <span>{a.text}</span>
+              <span>{ruby(a.text)}</span>
             </button>
           )
         case 'arrive':
@@ -323,7 +324,7 @@ function App() {
         case 'next':
           return (
             <button className="primary" onClick={() => submit(a)}>
-              {a.label}
+              <span>{ruby(a.label)}</span>
               <ArrowRight />
             </button>
           )
@@ -392,15 +393,12 @@ function App() {
           </section>
           {tab === 'puzzle' ? null : tab === 'chat' ? (
             <div key={displayedChapter} className="timeline" role="log" aria-label={no + 'の通信履歴'}>
-              {threads[displayedChapter].map((line, i) => (
-                <LineView
-                  key={i}
-                  line={line}
-                  initial={state.currentEventId === 'letter'}
-                  open={showDoc}
-                  review={review}
-                />
-              ))}
+              <Thread
+                lines={threads[displayedChapter]}
+                initial={state.currentEventId === 'letter'}
+                open={showDoc}
+                review={review}
+              />
               {ending && displayedChapter === chapter && (
                 <div className="fin">
                   <Wings />
@@ -430,8 +428,10 @@ function App() {
               {locations.length > 0 && (
                 <p className="visited">
                   <MapPin />
-                  {a.type === 'arrive' && !waiting ? '次の目的地' : '調査地点'}　
-                  {places[locations.at(-1)!][1]}
+                  <span>
+                    {a.type === 'arrive' && !waiting ? '次の目的地' : '調査地点'}　
+                    {ruby(places[locations.at(-1)!][1])}
+                  </span>
                 </p>
               )}
               <button className="book-row" onClick={() => navigate('files')}>
@@ -451,7 +451,7 @@ function App() {
               {puzzles.map((p) => (
                 <button key={p.id} className="book-row" onClick={() => review(p)}>
                   <b>{p.id}</b>
-                  {places[p.place][1]}
+                  <span>{ruby(places[p.place][1])}</span>
                   <small>
                     {state.results[p.id] === 'solved'
                       ? '正解'

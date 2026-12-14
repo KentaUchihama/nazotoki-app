@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Anchor,
   ArrowRight,
@@ -21,6 +21,22 @@ import { keyword, type State, type Command, type Line } from './game.ts'
 import { chapters, type Puzzle } from './story.ts'
 import { material, people, places, type Doc, type Place } from './materials.ts'
 import { Postmark } from './Ornament.tsx'
+import { createReader } from './readings.ts'
+
+export function createRuby() {
+  const read = createReader()
+  return (text: string) =>
+    read(text).map((part, i) =>
+      part.reading ? (
+        <ruby key={i}>
+          {part.text}
+          <rt>{part.reading}</rt>
+        </ruby>
+      ) : (
+        part.text
+      ),
+    )
+}
 
 export function Sheet({
   title,
@@ -91,24 +107,27 @@ export function FileCard({
 
 export function Paper({ id, done }: { id: Doc; done?: () => void }) {
   const d = material(id)
+  const ruby = createRuby()
+  // Keep the author's full reading together even if the title mentions only their given name.
+  const author = d.from && ruby(people[d.from])
   return (
     <>
       <article className={'paper ' + d.style}>
         {d.style === 'letter' && <Postmark />}
-        <small>{d.label}</small>
-        <h2>{d.title}</h2>
+        <small>{ruby(d.label)}</small>
+        <h2>{ruby(d.title)}</h2>
         {d.version && <b className="stamp">{d.version}</b>}
         {d.from && (
           <div className="by">
             <Face who={d.from} />
-            {people[d.from]}
+            <span>{author}</span>
           </div>
         )}
         {d.style === 'map' && (
-          <div className="map">
+          <div className="route-diagram">
             <span>
               <Landmark />
-              船渠
+              <span>{ruby('船渠')}</span>
             </span>
             <i />
             <span>
@@ -118,11 +137,11 @@ export function Paper({ id, done }: { id: Doc; done?: () => void }) {
             <i />
             <span>
               <Ship />
-              新港埠頭
+              <span>{ruby('新港埠頭')}</span>
             </span>
           </div>
         )}
-        <div className="body">{d.body}</div>
+        <div className="body">{ruby(d.body)}</div>
         <footer>物語内の架空資料</footer>
       </article>
       {done && (
@@ -135,83 +154,88 @@ export function Paper({ id, done }: { id: Doc; done?: () => void }) {
   )
 }
 
-export function LineView({
-  line,
+export function Thread({
+  lines,
   open,
   review,
   initial,
 }: {
   initial?: boolean
-  line: Line
+  lines: Line[]
   open: (doc: Doc) => void
   review: (p: Puzzle) => void
 }) {
-  switch (line.type) {
-    case 'chapter': {
-      const [no, name, date] = chapters[line.chapter]
-      return (
-        <div className="heading">
-          <small>大正二年{date}</small>
-          <h2>
-            {no}　{name}
-          </h2>
-          <div className="orn">✦</div>
-        </div>
-      )
-    }
-    case 'narration':
-      return <p className="narration">{line.text}</p>
-    case 'message':
-      return (
-        <div className={'row ' + (line.speaker === 'me' ? 'mine' : '')}>
-          {line.speaker !== 'me' && <Face who={line.speaker} />}
-          <div>
-            <strong>{people[line.speaker]}</strong>
-            <p>{line.text}</p>
-          </div>
-        </div>
-      )
-    case 'historyChange':
-    case 'document':
-      if (initial && line.doc === 'first')
+  const ruby = createRuby()
+  function renderLine(line: Line) {
+    switch (line.type) {
+      case 'chapter': {
+        const [no, name, date] = chapters[line.chapter]
         return (
-          <button className="envelope" aria-label="航太郎からの手紙" onClick={() => open('first')}>
-            <div className="fold" />
-            <Postmark />
-            <span className="wax">
-              <Anchor size={26} />
-            </span>
-            <strong>三崎 航太郎</strong>
+          <div className="heading">
+            <small>大正二年{date}</small>
+            <h2>
+              {no}　{ruby(name)}
+            </h2>
+            <div className="orn">✦</div>
+          </div>
+        )
+      }
+      case 'narration':
+        return <p className="narration">{ruby(line.text)}</p>
+      case 'message':
+        return (
+          <div className={'row ' + (line.speaker === 'me' ? 'mine' : '')}>
+            {line.speaker !== 'me' && <Face who={line.speaker} />}
+            <div>
+              <strong>{ruby(people[line.speaker])}</strong>
+              <p>{ruby(line.text)}</p>
+            </div>
+          </div>
+        )
+      case 'historyChange':
+      case 'document':
+        if (initial && line.doc === 'first')
+          return (
+            <button className="envelope" aria-label="航太郎からの手紙" onClick={() => open('first')}>
+              <div className="fold" />
+              <Postmark />
+              <span className="wax">
+                <Anchor size={26} />
+              </span>
+              <strong>三崎 航太郎</strong>
+            </button>
+          )
+        return <FileCard id={line.doc} changed={line.type === 'historyChange'} open={open} />
+      case 'visit':
+        return (
+          <p className="visited">
+            <MapPin size={15} />
+            <span>{ruby(places[line.place][1])} に到着</span>
+          </p>
+        )
+      case 'result':
+        return (
+          <button className="result" onClick={() => review(line.puzzle)}>
+            {line.result === 'solved' ? <Check /> : <SkipForward />}
+            {line.puzzle.id}　{line.result === 'solved' ? '正解' : 'スキップ'}
+            <ChevronRight />
           </button>
         )
-      return <FileCard id={line.doc} changed={line.type === 'historyChange'} open={open} />
-    case 'visit':
-      return (
-        <p className="visited">
-          <MapPin size={15} />
-          {places[line.place][1]} に到着
-        </p>
-      )
-    case 'result':
-      return (
-        <button className="result" onClick={() => review(line.puzzle)}>
-          {line.result === 'solved' ? <Check /> : <SkipForward />}
-          {line.puzzle.id}　{line.result === 'solved' ? '正解' : 'スキップ'}
-          <ChevronRight />
-        </button>
-      )
+    }
   }
+  return lines.map((line, i) => <Fragment key={i}>{renderLine(line)}</Fragment>)
 }
 
 export function Destination({ place, arrive }: { place: Place; arrive: () => void }) {
   const [area, spot, guide] = places[place]
+  const ruby = createRuby()
   return (
     <>
       <article className="paper ticket">
         <MapPin size={32} />
-        <small>{area}</small>
-        <h2>{spot}</h2>
-        <p>{guide}</p>
+        <small>{ruby(area)}</small>
+        <h2>{ruby(spot)}</h2>
+        <p>{ruby(guide)}</p>
       </article>
       <p className="note">
         試作版では現地にいなくても進めます。移動中は画面を閉じ、安全な場所で操作してください。
@@ -238,19 +262,20 @@ export function Question({
   const [answer, setAnswer] = useState('')
   const [error, setError] = useState(false)
   const [show, setShow] = useState(false)
+  const ruby = createRuby()
   const result = state.results[p.id]
   const count = state.hints[p.id] || 0
   return (
     <div className="question">
       <article className="paper brief">
         <small>
-          {p.id}　／　{places[p.place][1]}
+          {p.id}　／　{ruby(places[p.place][1])}
         </small>
-        <h3>{p.prompt}</h3>
+        <h3>{ruby(p.prompt)}</h3>
         <div className="prototype">
           <strong>仮問題・進行テスト用</strong>
           <br />
-          操作案　{p.gimmick}
+          操作案　{ruby(p.gimmick)}
         </div>
         {result ? (
           <strong>{result === 'skipped' ? 'スキップ済み' : '正解　' + keyword(p)}</strong>
@@ -293,7 +318,7 @@ export function Question({
       )}
       {p.hints.slice(0, count).map((h, i) => (
         <p key={h} className="hint">
-          ヒント {i + 1}　{h}
+          ヒント {i + 1}　{ruby(h)}
         </p>
       ))}
       {!result && (
@@ -321,7 +346,7 @@ export function Guide() {
         <Mail /> 百年前の記者と、事件を追う
       </h3>
       <p>
-        一通の手紙を開くと、横浜を舞台にした調査が始まります。短い会話は一通ずつ自動で届きます。「タップで続きを読む」が出たら、自分のペースで次の一通を開いてください。上にスクロールして読み返す間は受信が止まります。
+        18歳以上を対象にした街歩き謎解きです。一通の手紙を開くと、横浜を舞台にした調査が始まります。短い会話は一通ずつ自動で届きます。「タップで続きを読む」が出たら、自分のペースで次の一通を開いてください。上にスクロールして読み返す間は受信が止まります。
       </p>
       <h3>
         <MapPin /> 街を歩くときは
