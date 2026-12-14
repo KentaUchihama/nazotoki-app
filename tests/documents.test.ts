@@ -27,6 +27,8 @@ test('資料の表示内容と操作', async (t) => {
       assert.ok(text(view).includes(doc.title))
       assert.ok(text(view).includes(doc.label))
       if (doc.version) assert.ok(text(view).includes(doc.version))
+      assert.doesNotMatch(view, /物語内の架空資料/)
+      assert.equal(view.includes('document-caption'), Boolean(doc.from))
       assert.doesNotMatch(view, /読んで先へ進む|手紙を閉じる/)
     })
   }
@@ -38,7 +40,7 @@ test('資料の表示内容と操作', async (t) => {
     render('last', () => {}),
     /手紙を閉じる/,
   )
-  assert.match(render('paper'), /横書き/)
+  assert.doesNotMatch(render('paper'), /縦書き|横書き|data-horizontal/)
   assert.doesNotMatch(render('last'), /postmark/)
   assert.match(render('route'), /freight-line/)
   for (const id of ['old', 'changed', 'restored', 'future'] as const) {

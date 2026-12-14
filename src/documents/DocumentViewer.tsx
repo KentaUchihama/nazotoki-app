@@ -34,9 +34,8 @@ export const templates: Record<DocumentTemplate, ComponentType<TemplateProps>> =
   blueprint: BlueprintTemplate,
 }
 
-export function DocumentViewer({ doc, children }: { doc: Material; children: ReactNode }) {
+export function DocumentViewer({ children }: { children: ReactNode }) {
   const [expanded, expand] = useState(false)
-  const [horizontal, setHorizontal] = useState(false)
   const [size, resize] = useState(0)
   const viewLabel = expanded ? '元の大きさに戻す' : '全画面表示'
   return (
@@ -51,16 +50,11 @@ export function DocumentViewer({ doc, children }: { doc: Material; children: Rea
         <button aria-label="文字を大きく" disabled={size === 2} onClick={() => resize(size + 1)}>
           <Plus size={18} />
         </button>
-        {doc.template === 'press' && (
-          <button className="writing-mode" onClick={() => setHorizontal(!horizontal)}>
-            {horizontal ? '縦書き' : '横書き'}
-          </button>
-        )}
         <button aria-label={viewLabel} title={viewLabel} onClick={() => expand(!expanded)}>
           {expanded ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
         </button>
       </div>
-      <div className="document-desk" data-horizontal={horizontal} style={{ fontSize: 16 + 4 * size }}>
+      <div className="document-desk" style={{ fontSize: 16 + 4 * size }}>
         {children}
       </div>
     </div>

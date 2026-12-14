@@ -57,12 +57,6 @@ dialog:has(.document-viewer[data-expanded='true']) {
 .reading-tools button:last-child {
   margin-left: auto;
 }
-.reading-tools .writing-mode {
-  padding-inline: 14px;
-  margin-left: auto;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .document-desk {
   padding: clamp(10px, 3.4vw, 22px);
   max-width: 910px;
@@ -79,10 +73,6 @@ dialog:has(.document-viewer[data-expanded='true']) {
 .document-caption .face {
   width: 30px;
   height: 30px;
-}
-.document-caption small {
-  margin-left: auto;
-  text-align: right;
 }
 .document-desk > .primary {
   font-size: 16px;
@@ -215,7 +205,7 @@ dialog:has(.document-viewer[data-expanded='true']) {
   color: #292821;
 }
 
-/* Newspaper. Independent upper and lower columns read from the right. */
+/* Newspaper */
 .folio-press {
   container-type: inline-size;
   max-width: 32em;
@@ -262,47 +252,12 @@ dialog:has(.document-viewer[data-expanded='true']) {
   letter-spacing: 0.15em;
 }
 .news-story {
+  white-space: pre-line;
   margin-block: 14px;
 }
 .news-story,
 .news-lead p {
   text-align: justify;
-}
-[data-horizontal='false'] .folio-press .transcript {
-  direction: rtl;
-  overflow: auto;
-  font-size: clamp(1em, 0.55em + 3.25cqi, 1.55em);
-}
-[data-horizontal='false'] .folio-press :is(.news-lead, .news-story) {
-  writing-mode: vertical-rl;
-  direction: ltr;
-  width: max-content;
-  height: 16em;
-  margin: 14px auto;
-  padding: 0;
-  letter-spacing: 0.05em;
-}
-[data-horizontal='false'] .folio-press .news-lead {
-  border: none;
-}
-[data-horizontal='false'] .folio-press .news-lead h3 {
-  white-space: nowrap;
-  border-left: 3px double;
-  padding-left: 0.42em;
-  margin-left: 0.65em;
-  line-height: 1.84;
-}
-[data-horizontal='false'] .folio-press .news-lead p {
-  line-height: 2.1;
-}
-[data-horizontal='false'] .folio-press .news-story {
-  border-top: 1px solid;
-  padding-top: 0.8em;
-  height: 17em;
-  line-height: 1.95;
-}
-[data-horizontal='true'] .folio-press .news-story {
-  white-space: pre-line;
 }
 
 /* Bound notebook with a soft gutter and a pencil margin. */

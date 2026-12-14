@@ -135,19 +135,16 @@ export function Paper({ id, done }: { id: Doc; done?: () => void }) {
     />
   )
   return (
-    <DocumentViewer doc={d}>
+    <DocumentViewer>
       <article className={'folio folio-' + d.template} data-document={id} aria-label={d.title}>
         <Template id={id} doc={d} title={title} label={label} ruby={ruby} drawing={drawing} />
       </article>
-      <footer className="document-caption">
-        {d.from && (
-          <>
-            <Face who={d.from} />
-            <span>{author}</span>
-          </>
-        )}
-        <small>物語内の架空資料</small>
-      </footer>
+      {d.from && (
+        <footer className="document-caption">
+          <Face who={d.from} />
+          <span>{author}</span>
+        </footer>
+      )}
       {done && (
         <button className="primary" onClick={done}>
           {id === 'last' ? '手紙を閉じる' : '読んで先へ進む'}
