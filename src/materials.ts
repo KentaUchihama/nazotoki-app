@@ -254,7 +254,7 @@ export const documents = {
 関係者内諾済み。正式決定を待つ。
 
 余白の走り書き
-「二十日、象の鼻にて最終の打合せ」`,
+「二十日、？？？にて最終の打合せ」`,
   },
   future: {
     template: 'archive',
