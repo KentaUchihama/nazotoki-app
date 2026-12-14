@@ -6,14 +6,27 @@ const point = ([x, y]: number[]): Point => [x, y]
 export const { rowHeight, offsetRange } = data
 export const [minOffset, maxOffset] = offsetRange
 export const centers = data.letterCenters.map(point)
+export const cellPitch = centers[1][0] - centers[0][0]
+// Saves and controls use whole cells. Convert to SVG units only at geometry boundaries.
+export const shiftX = (cells: number) => cells * cellPitch
 
 // Logical sizes shared with the clearance checks. All three lines use the same gauge.
-export const sleeperWidth = 0.62
-export const bridgeLength = 1.28
-export const bridgeWidth = 0.96
-export const cellSize = 3
+export const sleeperWidth = 0.96
+export const bridgeLength = 2.5
+export const bridgeWidth = 2
+export const cellSize = 3.7
 export const fixedLength = 2
 export const boardHeight = data.paths.length * rowHeight
+const railXs = data.paths.flat(2).map(([x]) => x)
+export const boardLeft = Math.min(...railXs) + shiftX(minOffset) - 1
+export const boardWidth = Math.max(...railXs) + shiftX(maxOffset) + 1 - boardLeft
+
+// Quantize every pointer sample, using the actual width of the current board.
+export function dragSteps(deltaPx: number, widthPx: number) {
+  const stepPx = (widthPx * cellPitch) / boardWidth
+  return Math.sign(deltaPx) * Math.round(Math.abs(deltaPx) / stepPx)
+}
+
 export const top = data.ports[0]
 export const bottom = data.ports.at(-1)!
 export const fixedTracks: Track[] = [
@@ -68,7 +81,7 @@ export function connected(layout: Layout) {
   let ends = top
   for (const id of layout.order) {
     const panel = panels[id]
-    const x = layout.offsets[id]
+    const x = shiftX(layout.offsets[id])
     if (!panel.top.every((port, i) => port + x === ends[i])) return false
     ends = panel.bottom.map((port) => port + x)
   }

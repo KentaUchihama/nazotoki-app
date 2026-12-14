@@ -7,6 +7,12 @@ import {
   connected,
   fixedTracks,
   fixedLength,
+  boardLeft,
+  boardWidth,
+  boardHeight,
+  cellPitch,
+  shiftX,
+  dragSteps,
   centers,
   panels,
   rowHeight,
@@ -39,13 +45,14 @@ function search() {
     }
     for (const id of remaining) {
       const paths = panels[id].tracks
-      for (let dx = minOffset; dx <= maxOffset; dx++) {
+      for (let cells = minOffset; cells <= maxOffset; cells++) {
+        const dx = cells * cellPitch
         // Every suffix of an open seam fails, including all its offset combinations.
         if (!ends.every((x) => paths.some((path) => path[0][0] + dx === x))) {
           candidates += ways[remaining.length - 1]
           continue
         }
-        offsets[id] = dx
+        offsets[id] = cells
         visit(
           [...order, id],
           remaining.filter((i) => i !== id),
@@ -70,7 +77,14 @@ test('Q01 上下の固定線と全段の接続口だけで全7,085,880通りを�
   )
   assert.deepEqual(solution.offsets, [0, 0, 0, 0, 0])
   assert.deepEqual([[solution.order.map((i) => panels[i].row), solution.offsets]], data.solution)
-  assert.equal(fixedTracks.length, 6)
+  assert.deepEqual(
+    fixedTracks.slice(0, 3).map((t) => t.at(-1)),
+    top.map((x) => [x, 0]),
+  )
+  assert.deepEqual(
+    fixedTracks.slice(3).map((t) => t[0]),
+    bottom.map((x) => [x, boardHeight]),
+  )
   for (const [a, b] of fixedTracks) assert.equal(distance(a, b), fixedLength)
   for (const id of ids)
     for (let dx = minOffset; dx <= maxOffset; dx++) {
@@ -78,6 +92,42 @@ test('Q01 上下の固定線と全段の接続口だけで全7,085,880通りを�
       offsets[id] = dx
       assert.equal(connected({ ...solution, offsets }), dx === 0)
     }
+})
+
+test('Q01 1段階は文字の中心間隔。全9位置で線路とマスは枠内', () => {
+  assert.deepEqual([minOffset, maxOffset], [-4, 4])
+  for (const { tracks, centers } of panels) {
+    for (const [i, [x, y]] of centers.entries()) {
+      assert.equal(y, rowHeight / 2)
+      if (i) assert.equal(x - centers[i - 1][0], cellPitch)
+    }
+    for (let offset = minOffset; offset <= maxOffset; offset++) {
+      const dx = shiftX(offset)
+      assert.equal(dx, offset * (centers[1][0] - centers[0][0]))
+      for (const [x] of tracks.flat()) {
+        assert.ok(
+          x + dx - sleeperWidth / 2 > boardLeft && x + dx + sleeperWidth / 2 < boardLeft + boardWidth,
+        )
+      }
+      for (const [x] of centers) {
+        assert.ok(x + dx - cellSize / 2 > boardLeft && x + dx + cellSize / 2 < boardLeft + boardWidth)
+      }
+    }
+  }
+})
+
+test('Q01 指を離す前から、表示倍率に応じて左右対称にマス単位で動く', () => {
+  for (const width of [262.8125, 313, 325.625, 359.21875, 387]) {
+    const pitch = (width * (centers[1][0] - centers[0][0])) / boardWidth
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i <= maxOffset - minOffset; i++) {
+        for (const fraction of [-0.49, 0, 0.49]) {
+          const steps = dragSteps(sign * (i + fraction) * pitch, width)
+          assert.ok(Number.isInteger(steps) && steps === sign * i)
+        }
+      }
+    }
+  }
 })
 
 function segments(track: Track) {
@@ -107,11 +157,8 @@ const pointBox = ([x, y]: Point) => ({
 })
 
 test('Q01 自己交差・重複・端点接触を禁止し、全交差と橋・枕木・文字マスの余白を照合', () => {
-  assert.equal(rowHeight, 20)
-  assert.deepEqual(
-    centers,
-    [6, 10, 14, 18, 22, 26].map((x) => [x, 10]),
-  )
+  assert.equal(centers.length, 6)
+  assert.ok(panels.reduce((sum, p) => sum + p.bridges.length, 0) < 36)
   for (const { row, tracks, bridges, centers, reading } of panels) {
     assert.equal(tracks.length, 3)
     assert.equal(centers.length, reading.length)
@@ -142,7 +189,7 @@ test('Q01 自己交差・重複・端点接触を禁止し、全交差と橋・�
         }
         const d = gap(s, t)
         if (d > 0) {
-          assert.ok(d > sleeperWidth)
+          assert.ok(d >= 2 && d > sleeperWidth)
           continue
         }
         assert.notEqual(s.k, t.k, 'self-contact')
@@ -184,7 +231,8 @@ test('Q01 上端から接続口を追い、頂点間の実測距離と通過し�
     const rows: number[] = []
     for (const id of order) {
       const { tracks, reading, centers } = panels[id]
-      const matching = tracks.filter((t) => t[0][0] + offsets[id] === x)
+      const dx = shiftX(offsets[id])
+      const matching = tracks.filter((t) => t[0][0] + dx === x)
       assert.equal(matching.length, 1)
       const track = matching[0]
       assert.ok(!used.has(track))
@@ -198,7 +246,7 @@ test('Q01 上端から接続口を追い、頂点間の実測距離と通過し�
         length += distance(s.a, s.b)
       }
       rows.push(letters.size - before)
-      x = track.at(-1)![0] + offsets[id]
+      x = track.at(-1)![0] + dx
     }
     assert.equal(x, bottom[index])
     const word = [...letters]
@@ -210,14 +258,13 @@ test('Q01 上端から接続口を追い、頂点間の実測距離と通過し�
   assert.equal(used.size, 15)
   assert.deepEqual(
     paths.map((p) => p.length),
-    [395, 274, 261],
-  )
-  assert.deepEqual(
-    paths.map((p) => p.length),
     data.lengths,
   )
-  for (const p of paths.slice(1)) {
-    const ratio = paths[0].length / p.length
+  const longest = Math.max(...paths.map((p) => p.length))
+  assert.equal(paths.filter((p) => p.length === longest).length, 1)
+  assert.equal(paths.find((p) => p.length === longest)?.word, 'はじまり')
+  for (const p of paths.filter((p) => p.length !== longest)) {
+    const ratio = longest / p.length
     assert.ok(ratio >= 1.4 && ratio <= 1.6)
   }
   assert.deepEqual(

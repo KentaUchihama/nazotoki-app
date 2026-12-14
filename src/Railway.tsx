@@ -1,17 +1,21 @@
-import { memo, useEffect, useRef, useState, type PointerEvent } from 'react'
-import { RotateCcw, TrainFront } from 'lucide-react'
+import { memo, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Maximize2, RotateCcw, TrainFront, X } from 'lucide-react'
 import { letterCells, movePanel, resetRailway, type RailwayDraft } from './q01.ts'
 import {
   boardHeight,
+  boardLeft,
+  boardWidth,
   bridgeLength,
   bridgeWidth,
   cellSize,
+  dragSteps,
   fixedLength,
   fixedTracks,
   minOffset,
   maxOffset,
   panels,
   rowHeight,
+  shiftX,
   sleeperWidth,
   type Track,
 } from './q01Geometry.ts'
@@ -29,7 +33,6 @@ type Drag = {
   y: number
   clientY: number
 }
-const width = 40
 const height = boardHeight + fixedLength * 2
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 
@@ -50,7 +53,7 @@ function Bridge({ x, y }: { x: number; y: number }) {
   return (
     <g className="rail-bridge" transform={`translate(${x} ${y})`}>
       <rect x={-edge} y={-bridgeWidth / 2} width={bridgeLength} height={bridgeWidth} />
-      <path d={`M${-edge} -.42 h${bridgeLength} M${-edge} .42 h${bridgeLength}`} />
+      <path d={`M${-edge} -.68 h${bridgeLength} M${-edge} .68 h${bridgeLength}`} />
       <TrackLine
         track={[
           [-edge, 0],
@@ -106,7 +109,7 @@ function dragTo(drag: Drag, clientX: number, clientY: number, rect: DOMRect, dra
     ...drag,
     axis,
     clientY,
-    x: axis === 'x' ? clamp(x + (dx * width) / rect.width, minOffset, maxOffset) : x,
+    x: axis === 'x' ? clamp(x + dragSteps(dx, rect.width), minOffset, maxOffset) : x,
     y:
       axis === 'y'
         ? clamp(
@@ -118,9 +121,13 @@ function dragTo(drag: Drag, clientX: number, clientY: number, rect: DOMRect, dra
   }
 }
 
-function Board({ draft, onChange }: Props) {
+function Board({
+  draft,
+  onChange,
+  selected,
+  select,
+}: Props & { selected: number; select: (id: number) => void }) {
   const board = useRef<SVGSVGElement>(null)
-  const [selected, select] = useState(draft.order[0])
   const [drag, setDrag] = useState<Drag | null>(null)
   const index = draft.order.indexOf(selected)
   const offset = draft.offsets[selected]
@@ -133,13 +140,14 @@ function Board({ draft, onChange }: Props) {
   useEffect(() => {
     if (drag?.axis !== 'y') return
     const svg = board.current!
-    const scroll = svg.closest<HTMLElement>('.scroller')
+    const scroll = svg.closest<HTMLElement>('.scroller, .rail-zoom')
     if (!scroll) return
     const bounds = scroll.getBoundingClientRect()
+    const map = svg.getBoundingClientRect()
     const speed =
-      drag.clientY < bounds.top + 100 && drag.clientY < drag.originY
+      map.top < bounds.top + 48 && drag.clientY < bounds.top + 100 && drag.clientY < drag.originY
         ? -8
-        : drag.clientY > bounds.bottom - 54 && drag.clientY > drag.originY
+        : map.bottom > bounds.bottom && drag.clientY > bounds.bottom - 54 && drag.clientY > drag.originY
           ? 8
           : 0
     if (!speed) return
@@ -215,7 +223,6 @@ function Board({ draft, onChange }: Props) {
     <div className="rail-board">
       {onChange && (
         <div className="rail-controls">
-          <span>小問 {selected + 1}</span>
           {step('上', 0, -1)}
           {step('下', 0, 1)}
           {step('左', -1, 0)}
@@ -223,7 +230,12 @@ function Board({ draft, onChange }: Props) {
         </div>
       )}
       <div className="rail-map">
-        <div className="rail-tabs">
+        <div
+          className="rail-tabs"
+          style={{
+            gridTemplateRows: `${fixedLength}fr repeat(${panels.length}, ${rowHeight}fr) ${fixedLength}fr`,
+          }}
+        >
           {preview.order.map((id) =>
             onChange ? (
               <button
@@ -242,7 +254,7 @@ function Board({ draft, onChange }: Props) {
         </div>
         <svg
           ref={board}
-          viewBox={`-4 ${-fixedLength} ${width} ${height}`}
+          viewBox={`${boardLeft} ${-fixedLength} ${boardWidth} ${height}`}
           role="img"
           aria-label="線路と文字マス。左の番号は小問に対応します。"
           onPointerMove={(event) => slide(event, false)}
@@ -264,8 +276,8 @@ function Board({ draft, onChange }: Props) {
                 transform={`translate(0 ${y * rowHeight})`}
                 onPointerDown={(event) => begin(event, id)}
               >
-                <rect x="-4" width={width} height={rowHeight} className="rail-bed" />
-                <g className="rail-panel" transform={`translate(${x} 0)`} pointerEvents="none">
+                <rect x={boardLeft} width={boardWidth} height={rowHeight} className="rail-bed" />
+                <g className="rail-panel" transform={`translate(${shiftX(x)} 0)`} pointerEvents="none">
                   <PanelArt id={id} entry={draft.entries[id]} />
                 </g>
               </g>
@@ -277,7 +289,31 @@ function Board({ draft, onChange }: Props) {
   )
 }
 
+function ZoomBoard({ children, close }: { children: ReactNode; close: () => void }) {
+  const zoom = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = zoom.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog className="rail-zoom" ref={zoom} onCancel={close} aria-label="線路の拡大表示">
+      <header>
+        <TrainFront size={19} aria-hidden="true" /> 鉄道創業の地
+        <button type="button" onClick={close}>
+          <X size={18} aria-hidden="true" />
+          閉じる
+        </button>
+      </header>
+      {children}
+    </dialog>
+  )
+}
+
 export function Railway({ draft, onChange }: Props) {
+  const [expanded, setExpanded] = useState(false)
+  const [selected, select] = useState(draft.order[0])
+  const board = <Board draft={draft} onChange={onChange} selected={selected} select={select} />
   return (
     <div className="railway">
       <ol className="rail-clues">
@@ -304,29 +340,30 @@ export function Railway({ draft, onChange }: Props) {
           </li>
         ))}
       </ol>
+      {onChange && <p className="rail-note">漢字の読みがマスに出ないときは、かなで入力してください。</p>}
+      <div className="rail-tools">
+        <button type="button" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
+          <Maximize2 size={16} aria-hidden="true" />
+          線路を拡大
+        </button>
+        {onChange && (
+          <button
+            type="button"
+            aria-label="配置をリセット"
+            onClick={() => onChange(resetRailway(draft))}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            配置をリセット
+          </button>
+        )}
+      </div>
       {onChange && (
-        <>
-          <p className="rail-note">漢字の読みがマスに出ないときは、かなで入力してください。</p>
-          <div className="rail-tools">
-            <span>
-              <TrainFront size={17} aria-hidden="true" />
-              線路を指で動かす
-            </span>
-            <button
-              type="button"
-              aria-label="配置をリセット"
-              onClick={() => onChange(resetRailway(draft))}
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-              配置をリセット
-            </button>
-          </div>
-          <p className="rail-help">
-            左の番号をタップすると段を選べます。番号の上をなぞると画面がスクロールします。
-          </p>
-        </>
+        <p className="rail-help">
+          左の番号をタップすると段を選べます。番号の上をなぞると画面がスクロールします。
+        </p>
       )}
-      <Board draft={draft} onChange={onChange} />
+      {board}
+      {expanded && <ZoomBoard close={() => setExpanded(false)}>{board}</ZoomBoard>}
     </div>
   )
 }

@@ -24,7 +24,6 @@
   margin-top: 12px;
 }
 .rail-tools,
-.rail-tools span,
 .rail-tools button {
   display: flex;
   align-items: center;
@@ -40,6 +39,37 @@
   min-height: 44px;
   color: var(--rust);
   padding-inline: 6px;
+}
+.rail-tools button:first-child {
+  color: var(--teal);
+}
+.rail-zoom {
+  width: min(100%, 680px);
+  max-height: 100dvh;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 0;
+}
+.rail-zoom header,
+.rail-zoom header button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.rail-zoom header {
+  padding: 3px 14px;
+  font-family: var(--mincho);
+}
+.rail-zoom header button {
+  margin-left: auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+.rail-zoom .rail-board {
+  width: 100%;
+  margin: 0;
+  border: 0;
 }
 
 .rail-help {
@@ -64,7 +94,7 @@
   top: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1.6fr repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--ink);
   border-bottom: 2px solid #b59055;
 }
@@ -73,19 +103,16 @@
   font: 800 16px var(--mincho);
   color: var(--paper);
 }
-.rail-controls span,
 .rail-tabs span {
   display: grid;
   place-items: center;
 }
-.rail-controls span {
-  color: #ffe3a6;
-  font-size: 15px;
-}
 .rail-controls button {
   min-height: 46px;
-  border-left: 1px solid #c4a56b88;
   background: linear-gradient(#ffffff0d, #00000017);
+}
+.rail-controls button + button {
+  border-left: 1px solid #c4a56b88;
 }
 .rail-controls button:focus-visible,
 .rail-tabs button:focus-visible {
@@ -101,7 +128,6 @@
 }
 .rail-tabs {
   display: grid;
-  grid-template-rows: 1fr repeat(5, 10fr) 1fr;
   background: #614125;
 }
 .rail-tabs::before,
@@ -119,9 +145,9 @@
   background: linear-gradient(105deg, #fff1ca0d, #45260652);
 }
 .rail-tabs > [aria-pressed='true'] {
-  background: var(--ink);
-  color: #ffe3a6;
-  box-shadow: inset 3px 0 var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: inset 4px 0 var(--teal);
 }
 .rail-map > svg {
   width: 100%;
@@ -141,7 +167,7 @@
 .rail-bed {
   fill: #faebc9;
   stroke: #a9824a;
-  stroke-width: 0.12;
+  stroke-width: 0.16;
 }
 .rail-row:nth-child(even) .rail-bed {
   fill: #f5e2bb;
@@ -149,33 +175,33 @@
 .rail-cell {
   fill: #fffbed;
   stroke: #967045;
-  stroke-width: 0.1;
+  stroke-width: 0.13;
 }
 .rail-map .ties {
   stroke: #90683e;
-  stroke-dasharray: 0.14 0.42;
+  stroke-dasharray: 0.2 0.58;
 }
 .rail-map .rails {
   stroke: #4d2e1a;
-  stroke-width: 0.46;
+  stroke-width: 0.66;
 }
 .rail-map .gap {
   stroke: #f6e4bd;
-  stroke-width: 0.18;
+  stroke-width: 0.28;
 }
 .rail-bridge rect {
   fill: #fffbed;
 }
 .rail-bridge path {
   stroke: #5a391d;
-  stroke-width: 0.11;
+  stroke-width: 0.18;
 }
 .rail-panel text {
-  font-size: 2.32px;
+  font-size: 3.26px;
   font-weight: 600;
   fill: #0e302d;
   stroke: #fffbed;
-  stroke-width: 0.36;
+  stroke-width: 0.48;
   stroke-linejoin: round;
   paint-order: stroke;
 }
