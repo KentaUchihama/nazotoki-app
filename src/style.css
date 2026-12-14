@@ -37,6 +37,7 @@ button:disabled {
   opacity: 0.5;
 }
 button:focus-visible,
+summary:focus-visible,
 a:focus-visible,
 input:focus-visible {
   outline: 3px solid #d78436;
@@ -295,6 +296,9 @@ small {
 @media (hover: hover) {
   .utilities button:hover,
   .tools button:hover,
+  .visited:hover,
+  .map-history button:hover,
+  .map-history summary:hover,
   .book-row:hover,
   .settings button:hover {
     background: #fffae7;
@@ -592,7 +596,8 @@ rt {
   border-color: var(--teal);
   border-radius: 16px 2px 16px 16px;
 }
-.file-card {
+.file-card,
+.latest-map {
   align-self: center;
   text-align: left;
   width: min(100%, 430px);
@@ -606,15 +611,18 @@ rt {
   gap: 13px;
   border-radius: 4px;
 }
-.file-card small {
+.file-card small,
+.map-history small {
   color: #795028;
   line-height: 1.5;
   display: block;
 }
-.file-card strong {
+.file-card strong,
+.latest-map strong {
   font: 800 17px/1.5 var(--mincho);
 }
 .file-card > svg,
+.map-history :is(button, summary) > svg:last-child,
 .book-row > svg:last-child,
 .settings button > svg:last-child {
   margin-left: auto;
@@ -640,6 +648,21 @@ rt {
   font-size: 13px;
   font-weight: bold;
   align-self: center;
+}
+.visited {
+  min-height: 44px;
+  border: 1px solid #c6ac77;
+  background: #fff7e2;
+  border-radius: 22px;
+  padding: 7px 10px 7px 14px;
+  line-height: 1.6;
+}
+.visit-map {
+  flex: none;
+  border-left: 1px solid #ceb58a;
+  color: var(--rust);
+  margin-left: 3px;
+  padding-left: 9px;
 }
 .result {
   color: #1d5956;
@@ -765,10 +788,35 @@ nav button[aria-current] {
   margin: 0 auto 13px;
   width: 100%;
 }
-.collection .visited {
+.map-history .latest-map {
+  width: 100%;
   justify-content: flex-start;
-  margin-bottom: 10px;
 }
+.map-history :is(button, summary),
+.visited {
+  -webkit-tap-highlight-color: #9e733429;
+}
+.map-caption {
+  display: block;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 4px;
+}
+.map-history summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+.map-history summary::-webkit-details-marker {
+  display: none;
+}
+.map-history details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.map-history details button,
+.map-history summary,
 .book-row,
 .settings button {
   width: 100%;
@@ -784,6 +832,11 @@ nav button[aria-current] {
   white-space: nowrap;
   color: var(--rust);
   margin-left: auto;
+}
+.map-history details button {
+  padding: 10px 8px;
+  background: #fff9ea85;
+  line-height: 1.6;
 }
 .fin {
   background:
@@ -1179,11 +1232,13 @@ dialog::backdrop {
   .row {
     margin-right: 0;
   }
-  .file-card {
+  .file-card,
+  .latest-map {
     gap: 8px;
     padding: 12px;
   }
-  .file-card strong {
+  .file-card strong,
+  .latest-map strong {
     font-size: 16px;
   }
   .meta {
@@ -1196,6 +1251,8 @@ dialog::backdrop {
   .brief {
     font-size: 14px;
   }
+  .map-history details button,
+  .map-history summary,
   .book-row {
     font-size: 13px;
   }

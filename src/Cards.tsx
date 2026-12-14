@@ -3,6 +3,7 @@ import {
   Anchor,
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -166,12 +167,14 @@ export function Paper({ id, done }: { id: Doc; done?: () => void }) {
 export function Thread({
   lines,
   open,
+  showMap,
   review,
   initial,
 }: {
   initial?: boolean
   lines: Line[]
   open: (doc: Doc) => void
+  showMap: (place: Place) => void
   review: (p: Puzzle) => void
 }) {
   const ruby = createRuby()
@@ -217,10 +220,12 @@ export function Thread({
         return <FileCard id={line.doc} changed={line.type === 'historyChange'} open={open} />
       case 'visit':
         return (
-          <p className="visited">
+          <button className="visited" onClick={() => showMap(line.place)} aria-haspopup="dialog">
             <MapPin size={15} />
             <span>{ruby(places[line.place][1])} に到着</span>
-          </p>
+            <span className="visit-map">地図</span>
+            <ChevronRight />
+          </button>
         )
       case 'result':
         return (
@@ -235,7 +240,56 @@ export function Thread({
   return lines.map((line, i) => <Fragment key={i}>{renderLine(line)}</Fragment>)
 }
 
-export function Destination({ place, arrive }: { place: Place; arrive: () => void }) {
+export function MapHistory({
+  locations,
+  pending,
+  showMap,
+}: {
+  locations: Place[]
+  pending: boolean
+  showMap: (place: Place) => void
+}) {
+  const latest = locations.at(-1)
+  if (!latest) return null
+  const previous = locations.slice(0, -1).reverse()
+  const ruby = createRuby()
+  return (
+    <section className="map-history" aria-label="目的地の地図">
+      <button className="latest-map" onClick={() => showMap(latest)} aria-haspopup="dialog">
+        <span className="file-icon">
+          <MapIcon />
+        </span>
+        <span>
+          <small>{pending ? '次の目的地' : '直近の調査地点'}</small>
+          <strong>{ruby(places[latest][1])}</strong>
+          <span className="map-caption">地図を見る</span>
+        </span>
+        <ChevronRight size={18} />
+      </button>
+      {previous.length > 0 && (
+        <details>
+          <summary>
+            <History />
+            過去の地図　{previous.length} 件
+            <ChevronDown size={18} />
+          </summary>
+          {previous.map((place) => (
+            <button key={place} onClick={() => showMap(place)} aria-haspopup="dialog">
+              <MapPin size={18} />
+              <span>
+                <small>{ruby(places[place][0])}</small>
+                {ruby(places[place][1])}
+              </span>
+              <ChevronRight size={17} />
+            </button>
+          ))}
+        </details>
+      )}
+    </section>
+  )
+}
+
+export function Destination({ place, arrive }: { place: Place; arrive?: () => void }) {
   const [area, spot, guide] = places[place]
   const { label } = destinationMaps[place]
   const ruby = createRuby()
@@ -270,12 +324,14 @@ export function Destination({ place, arrive }: { place: Place; arrive: () => voi
         </figure>
       </article>
       <p className="note">
-        試作版は現地にいなくても進めます。安全な場所で立ち止まって操作してください。
+        {arrive && '試作版は現地にいなくても進めます。'}安全な場所で立ち止まって操作してください。
       </p>
-      <button className="primary" onClick={arrive}>
-        <Check />
-        到着しました
-      </button>
+      {arrive && (
+        <button className="primary" onClick={arrive}>
+          <Check />
+          到着しました
+        </button>
+      )}
     </>
   )
 }
@@ -384,7 +440,7 @@ export function Guide() {
         <MapPin /> 街を歩くときは
       </h3>
       <p>
-        出発点は桜木町駅です。目的地の案内を確認したら、安全な場所で立ち止まって操作してください。通行規制や現地の案内を優先してください。
+        出発点は桜木町駅です。調査手帳や通信の到着記録から、目的地の地図を見返せます。安全な場所で立ち止まって操作し、通行規制や現地の案内を優先してください。
       </p>
       <h3>
         <History /> 体験版の進め方

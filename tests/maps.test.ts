@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { advance, historyOf, ready, restore, reveal, start } from '../src/game.ts'
 import { destinationMaps, googleMapsUrl, places, type Place } from '../src/materials.ts'
 import { scenes } from '../src/story.ts'
 
@@ -23,4 +24,23 @@ test('全目的地に、地図の中心と同じ座標を指定した Google マ
 test('同じエリアの調査地点もそれぞれ別の位置を示す', () => {
   const destinations = Object.keys(destinationMaps) as Place[]
   assert.equal(new Set(destinations.map(googleMapsUrl)).size, destinations.length)
+})
+
+test('再開後も手帳には解放済みの地図だけ、通信には到着済みの地点だけが残る', () => {
+  let state = start()
+  const visited: Place[] = []
+  for (const { action } of scenes) {
+    while (!ready(state)) {
+      assert.deepEqual(historyOf(state).locations, visited)
+      state = reveal(state)
+    }
+    const { locations, threads } = historyOf(restore(JSON.stringify(state)))
+    const arrivals = threads.flat().flatMap((line) => (line.type === 'visit' ? [line.place] : []))
+    assert.deepEqual(arrivals, visited)
+    if (action.type === 'arrive') visited.push(action.place)
+    assert.deepEqual(locations, visited)
+    if (action.type === 'ending') break
+    state = advance(state, action.type === 'puzzle' ? { type: 'skip' } : action)
+  }
+  assert.deepEqual(visited, stops)
 })

@@ -21,7 +21,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { chapters, type Puzzle } from './story.ts'
-import { places, type Doc } from './materials.ts'
+import { places, type Doc, type Place } from './materials.ts'
 import {
   advance,
   current,
@@ -36,12 +36,23 @@ import {
   type State,
 } from './game.ts'
 import { Wings } from './Ornament.tsx'
-import { createRuby, Destination, FileCard, Guide, Paper, Question, Sheet, Thread } from './Cards.tsx'
+import {
+  createRuby,
+  Destination,
+  FileCard,
+  Guide,
+  MapHistory,
+  Paper,
+  Question,
+  Sheet,
+  Thread,
+} from './Cards.tsx'
 import '@fontsource/shippori-mincho/800.css'
 import './style.css'
 
 type Tab = 'chat' | 'puzzle' | 'book' | 'files'
-type Panel = 'guide' | 'settings' | 'reset' | 'destination' | { doc: Doc } | { puzzle: Puzzle }
+type Panel =
+  'guide' | 'settings' | 'reset' | 'destination' | { doc: Doc } | { puzzle: Puzzle } | { map: Place }
 const tabs = [
   ['chat', '通信', MessageCircle],
   ['puzzle', '謎解き', Search],
@@ -96,6 +107,7 @@ function App() {
     navigate('chat')
   }
   const showDoc = (doc: Doc) => open({ doc })
+  const showMap = (map: Place) => open({ map })
   function review(puzzle: Puzzle) {
     if (state?.results[puzzle.id]) open({ puzzle })
     else navigate('puzzle')
@@ -405,6 +417,7 @@ function App() {
                 lines={threads[displayedChapter]}
                 initial={state.currentEventId === 'letter'}
                 open={showDoc}
+                showMap={showMap}
                 review={review}
               />
               {(displayedChapter < chapter || (a.type === 'nextChapter' && !waiting)) && (
@@ -436,15 +449,11 @@ function App() {
           ) : (
             <div className="collection">
               <h2>調査手帳</h2>
-              {locations.length > 0 && (
-                <p className="visited">
-                  <MapPin />
-                  <span>
-                    {a.type === 'arrive' && !waiting ? '次の目的地' : '調査地点'}　
-                    {ruby(places[locations.at(-1)!][1])}
-                  </span>
-                </p>
-              )}
+              <MapHistory
+                locations={locations}
+                pending={a.type === 'arrive' && !waiting}
+                showMap={showMap}
+              />
               <button className="book-row" onClick={() => navigate('files')}>
                 <Files />
                 取得資料　{docs.length} 件<ChevronRight />
@@ -551,6 +560,9 @@ function App() {
     } else if (panel === 'destination' && a?.type === 'arrive') {
       title = '次の目的地'
       body = <Destination place={a.place} arrive={() => submit(a)} />
+    } else if (typeof panel === 'object' && 'map' in panel) {
+      title = '目的地の地図'
+      body = <Destination place={panel.map} />
     } else if (typeof panel === 'object' && 'doc' in panel) {
       title = panel.doc === 'last' ? '現代のアーカイブ' : '調査資料'
       body = (
