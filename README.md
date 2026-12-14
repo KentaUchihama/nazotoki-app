@@ -6,7 +6,17 @@
 
 対象年齢は18歳以上です。人名・地名や「船渠」「埠頭」などの読みづらい語に、通信では章ごと、資料・目的地・問題ではそれぞれの初出にルビを振ります。
 
-## 試遊する
+## GitHub Pages で公開する
+
+公開後はスマートフォンや PC で [横濱時空通信を開く](https://kentauchihama.github.io/nazotoki-app/) から遊べます。試作版には仮解答や物語の結末が含まれます。
+
+1. 初回はマージ前にリポジトリの [Settings → Pages](https://github.com/KentaUchihama/nazotoki-app/settings/pages) を開き、**Build and deployment → Source** で **GitHub Actions** を選びます。
+2. `main` への push または Pull Request のマージで [Deploy to GitHub Pages](https://github.com/KentaUchihama/nazotoki-app/actions/workflows/deploy.yml) が自動で実行されます。Node.js 24 で `npm ci`、`npm run build` を実行し、`dist/` の内容を公開します。
+3. Actions の `deploy` が成功したら、公開 URL **https://kentauchihama.github.io/nazotoki-app/** を開きます。
+
+手動で再公開するには、**Actions → Deploy to GitHub Pages → Run workflow** で `main` を選び、**Run workflow** を押します。初回の設定がマージ後になった場合も、この手順で公開できます。
+
+## ローカルで試遊する
 
 Node.js 24 と npm を使用します。リポジトリを取得し、このフォルダで実行してください。
 
@@ -15,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-表示されたローカル URL を開きます。ビルド済みの版を試す場合は `npm run build` のあとに `npm run preview` を実行します。配信用ファイルは `dist/` に出力されます。
+表示された `/nazotoki-app/` で終わるローカル URL を開きます。ビルド済みの版を試す場合は `npm run build` のあとに `npm run preview` を実行します。配信用ファイルは `dist/` に出力されます。リポジトリ名を変更する場合は `vite.config.ts` の `base` と公開 URL も更新してください。
 
 - 「調査を始める」を押し、封筒を開きます。短い会話は一通ずつ自動で届き、長文や重要な台詞の後は「タップで続きを読む」で次の一通に進みます。返信や資料確認の場面では、その操作が優先されます。
 - 上にスクロールしている間や、他のタブ・資料を開いている間は受信が止まります。画面下まで戻ると再開します。調査手帳の「通信履歴」から章を選ぶと、その章だけを読み返せます。
