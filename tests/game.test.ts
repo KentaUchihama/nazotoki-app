@@ -15,7 +15,7 @@ import {
   type State,
 } from '../src/game.ts'
 import { documents, places, type Doc } from '../src/materials.ts'
-import { scenes } from '../src/story.ts'
+import { chapters, scenes } from '../src/story.ts'
 
 function readScene(state: State) {
   while (!ready(state)) state = reveal(state)
@@ -172,12 +172,7 @@ test('each delivery reveals exactly one line, with no later threads unlocked', (
       ])
       const previous = threads[scene.chapter]
       assert.deepEqual(previous.slice(0, before[scene.chapter].length), before[scene.chapter])
-      if (scene.action.type === 'reply')
-        assert.deepEqual(previous.at(-1), {
-          type: 'message',
-          speaker: 'me',
-          text: scene.action.text,
-        })
+      assert.equal(scene.action.type, 'nextChapter')
     }
   }
   const { threads, docs, puzzles } = historyOf(restore(JSON.stringify(state)))
@@ -188,6 +183,51 @@ test('each delivery reveals exactly one line, with no later threads unlocked', (
   )
   assert.equal(docs.length, 16)
   assert.equal(puzzles.length, 15)
+})
+
+test('序章から終章まで、各章末で「次の章へ」を押すまで次の章を解放しない', () => {
+  const breaks = scenes.filter((scene) => scene.action.type === 'nextChapter')
+  assert.deepEqual(
+    breaks.map((s) => s.chapter),
+    chapters.slice(0, -1).map((_, i) => i),
+  )
+  for (const scene of breaks) {
+    const entering = until(scene.id)
+    if (!ready(entering)) assert.equal(advance(entering, { type: 'nextChapter' }), entering)
+    const waiting = restore(JSON.stringify(readScene(entering)))
+    assert.equal(deliveryFor(waiting).type, 'action')
+    assert.equal(historyOf(waiting).threads.length, scene.chapter + 1)
+    assert.equal(advance(waiting, { type: 'next' }), waiting)
+    assert.equal(advance(waiting, { type: 'reply' }), waiting)
+    assert.deepEqual(reveal(waiting), waiting)
+    const next = advance(waiting, { type: 'nextChapter' })
+    assert.equal(current(next).chapter, scene.chapter + 1)
+    assert.equal(next.shown, 1)
+    assert.equal(advance(next, { type: 'nextChapter' }), next)
+  }
+  const end = until('end')
+  assert.equal(advance(end, { type: 'nextChapter' }), end)
+})
+
+test('章末の返信を一度だけ記録し、再開しても送信した章に留まる', () => {
+  for (const id of ['request', 'doubt', 'resolve']) {
+    const before = readScene(until(id))
+    const { action, chapter } = current(before)
+    assert.ok(action.type === 'reply')
+    assert.equal(advance(before, { type: 'nextChapter' }), before)
+    const sent = restore(JSON.stringify(advance(before, action)))
+    assert.equal(current(sent).chapter, chapter)
+    assert.equal(current(sent).action.type, 'nextChapter')
+    assert.equal(sent.shown, 0)
+    assert.throws(() => restore(JSON.stringify({ ...sent, shown: 1 })))
+    const expected = [
+      ...historyOf(before).threads[chapter],
+      { type: 'message', speaker: 'me', text: action.text },
+    ]
+    assert.deepEqual(historyOf(sent).threads[chapter], expected)
+    const next = advance(sent, { type: 'nextChapter' })
+    assert.deepEqual(historyOf(next).threads[chapter], expected)
+  }
 })
 
 test('short messages advance automatically, long or important lines wait for one tap', () => {

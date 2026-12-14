@@ -514,6 +514,12 @@ dialog {
   height: 3px;
   border-block: 1px solid #ba925daa;
 }
+.chapter-end {
+  font: 800 14px var(--mincho);
+  letter-spacing: 0.12em;
+  color: var(--rust);
+  margin-block: 6px;
+}
 .narration {
   max-width: 440px;
   text-align: center;

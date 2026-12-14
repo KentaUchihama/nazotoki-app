@@ -19,6 +19,7 @@ export type Action =
   | { type: 'read'; doc: Doc }
   | { type: 'puzzle'; question: Puzzle }
   | { type: 'next'; label: string }
+  | { type: 'nextChapter' }
   | { type: 'ending' }
 export type Scene = { id: string; chapter: number; messages: Message[]; action: Action }
 export type Puzzle = {
@@ -40,6 +41,7 @@ const arrive = (place: Place): Action => ({ type: 'arrive', place })
 const reply = (text: string): Action => ({ type: 'reply', text })
 const read = (doc: Doc): Action => ({ type: 'read', doc })
 const next = (label: string): Action => ({ type: 'next', label })
+const nextChapter = { type: 'nextChapter' } as const
 const q = (num: number, place: Place, prompt: string, gimmick: string, hint: string): Action => {
   const code = String(num).padStart(2, '0')
   return {
@@ -121,6 +123,7 @@ export const scenes: Scene[] = [
     ],
     reply('わかった。どこへ行けばいい？'),
   ),
+  scene('request-sent', 0, [], nextChapter),
 
   scene(
     'to-dock',
@@ -193,7 +196,7 @@ export const scenes: Scene[] = [
       k('臨港鉄道か！ 木箱は十一月十日に貨車に積まれたんだ。'),
       k('捜査の人にも引渡証を確かめてもらおう。君は線路を追ってくれないか。'),
     ],
-    next('線路の行方を追う'),
+    nextChapter,
   ),
 
   scene(
@@ -269,6 +272,7 @@ export const scenes: Scene[] = [
     [k('撤去された？ ……さっきまで、二棟とも残っているって書いてあったんだよね？')],
     reply('実際にこの目で確かめてみる。'),
   ),
+  scene('doubt-sent', 2, [], nextChapter),
 
   scene(
     'to-wh2',
@@ -331,7 +335,7 @@ export const scenes: Scene[] = [
     'suspicion',
     3,
     [k('「久」の字が見える。まさか……。いや、まだ決めつけるわけにはいかない。')],
-    next('搬出の記録を調べる'),
+    nextChapter,
   ),
 
   scene(
@@ -385,6 +389,7 @@ export const scenes: Scene[] = [
     ],
     reply('私はここから、港の未来を伝えるよ。'),
   ),
+  scene('resolve-sent', 4, [], nextChapter),
 
   scene(
     'to-turn',
@@ -512,7 +517,7 @@ export const scenes: Scene[] = [
         '正式決定を前に計画は撤回された。久世は装置を返却し、自首した。関係者の証言と返された装置が、事件の真相を裏付けた。',
       ),
     ],
-    next('横浜の記録を確かめる'),
+    nextChapter,
   ),
 
   scene(

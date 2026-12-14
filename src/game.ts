@@ -1,4 +1,4 @@
-import { scenes, type Message, type Puzzle } from './story.ts'
+import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
 import type { Doc, Place } from './materials.ts'
 
 export const saveKey = 'yokohama-1913:v2'
@@ -10,8 +10,18 @@ export type State = {
   results: Record<string, Result>
   hints: Record<string, number>
 }
+// A chapter break following a reply has no incoming message to reveal.
+function initialShown(scene: Scene) {
+  return Math.min(1, scene.messages.length)
+}
 export function start(): State {
-  return { schemaVersion: 2, currentEventId: scenes[0].id, shown: 1, results: {}, hints: {} }
+  return {
+    schemaVersion: 2,
+    currentEventId: scenes[0].id,
+    shown: initialShown(scenes[0]),
+    results: {},
+    hints: {},
+  }
 }
 export function current(state: State) {
   return scenes.find((s) => s.id === state.currentEventId)!
@@ -55,7 +65,8 @@ export function hint(state: State): State {
   return { ...state, hints: { ...state.hints, [p.id]: level } }
 }
 export type Command =
-  { type: 'answer'; text: string } | { type: 'skip' | 'arrive' | 'reply' | 'next' | 'read' }
+  | { type: 'answer'; text: string }
+  | { type: 'skip' | 'arrive' | 'reply' | 'next' | 'nextChapter' | 'read' }
 export function advance(state: State, cmd: Command): State {
   const scene = current(state)
   const a = scene.action
@@ -67,7 +78,7 @@ export function advance(state: State, cmd: Command): State {
     results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
   } else if (cmd.type !== a.type) return state
   const next = scenes[scenes.indexOf(scene) + 1]
-  return { ...state, results, currentEventId: next.id, shown: 1 }
+  return { ...state, results, currentEventId: next.id, shown: initialShown(next) }
 }
 
 export type Line =
@@ -115,7 +126,7 @@ export function restore(raw: string): State {
     state.schemaVersion !== 2 ||
     !scene ||
     !Number.isInteger(state.shown) ||
-    state.shown < 1 ||
+    state.shown < initialShown(scene) ||
     state.shown > scene.messages.length ||
     !record(state.results) ||
     !record(state.hints)

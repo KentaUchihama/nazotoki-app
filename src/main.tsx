@@ -142,10 +142,11 @@ function App() {
       feed.scrollTop = 0
       return
     }
-    const newest = feed.querySelector<HTMLElement>('.timeline > :last-child')
-    // A tall bubble on a landscape phone must start with its first line in view.
-    if (newest && newest.offsetHeight > feed.clientHeight - 24) {
-      feed.scrollTop = newest.offsetTop - 12
+    const lines = feed.querySelectorAll<HTMLElement>('.timeline > :not(.chapter-end)')
+    const lastLine = lines[lines.length - 1]
+    // Keep the beginning of the last message visible, even with a chapter marker below it.
+    if (lastLine && feed.scrollHeight - lastLine.offsetTop > feed.clientHeight - 12) {
+      feed.scrollTop = lastLine.offsetTop - 12
       setReadingBack(!atBottom(feed))
     } else {
       feed.scrollTop = feed.scrollHeight
@@ -328,6 +329,13 @@ function App() {
               <ArrowRight />
             </button>
           )
+        case 'nextChapter':
+          return (
+            <button className="primary" onClick={() => submit(a)}>
+              次の章へ
+              <ArrowRight />
+            </button>
+          )
         case 'ending':
           return (
             <button className="primary" onClick={home}>
@@ -399,6 +407,9 @@ function App() {
                 open={showDoc}
                 review={review}
               />
+              {(displayedChapter < chapter || (a.type === 'nextChapter' && !waiting)) && (
+                <div className="orn chapter-end">{no}　了</div>
+              )}
               {ending && displayedChapter === chapter && (
                 <div className="fin">
                   <Wings />
