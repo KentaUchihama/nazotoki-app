@@ -71,7 +71,20 @@ export function googleMapsUrl(place: Place) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${lat},${lng}`)
 }
 
-type Material = {
+export type DocumentTemplate =
+  | 'letter'
+  | 'press'
+  | 'notebook'
+  | 'cargo'
+  | 'route'
+  | 'experiment'
+  | 'journal'
+  | 'plan'
+  | 'archive'
+  | 'blueprint'
+
+export type Material = {
+  template: DocumentTemplate
   title: string
   label: string
   style: 'letter' | 'press' | 'record' | 'map'
@@ -81,6 +94,7 @@ type Material = {
 }
 export const documents = {
   first: {
+    template: 'letter',
     title: '航太郎からの手紙',
     label: '大正二年十一月十三日',
     style: 'letter',
@@ -97,6 +111,7 @@ export const documents = {
 三崎 航太郎`,
   },
   paper: {
+    template: 'press',
     title: '横濱港報',
     label: '大正二年十一月十三日号',
     style: 'press',
@@ -110,6 +125,7 @@ export const documents = {
 本人は関与を強く否定。捜査は続いている。`,
   },
   notes: {
+    template: 'notebook',
     title: '航太郎の取材手帳',
     label: '十月某日　横濱船渠にて',
     style: 'record',
@@ -121,6 +137,7 @@ export const documents = {
 実験の最中、船から送った覚えのない符号が混じったという。今度こそ、詳しく聞いてみたい。`,
   },
   handover: {
+    template: 'cargo',
     title: '貨物引渡証',
     label: '十一月十日　横濱船渠',
     style: 'record',
@@ -135,6 +152,7 @@ export const documents = {
 取扱注意。開封は研究者立ち会いのこと。`,
   },
   route: {
+    template: 'route',
     title: '貨物運搬の略図',
     label: '臨港鉄道　貨車運行控',
     style: 'map',
@@ -144,6 +162,7 @@ export const documents = {
 橋を渡り、埠頭の荷扱所まで。倉庫の番号は搬入簿を参照のこと。`,
   },
   log: {
+    template: 'experiment',
     title: '非公開の実験記録',
     label: '英国実験団　抄訳',
     style: 'record',
@@ -159,6 +178,7 @@ export const documents = {
 私の留守中、許可のない送信試験が行われた形跡あり。送信先は不明。`,
   },
   manifest: {
+    template: 'cargo',
     title: '新港埠頭の搬入簿',
     label: '十一月十日　荷扱所',
     style: 'record',
@@ -169,6 +189,7 @@ export const documents = {
 特記　Y-0713 は英国への返送を待つ。`,
   },
   old: {
+    template: 'archive',
     title: '港の建物台帳',
     label: '現代・横浜港アーカイブ',
     style: 'record',
@@ -176,6 +197,7 @@ export const documents = {
     body: '旧第一号倉庫・旧第二号倉庫\n\n貨物倉庫としての役目を終えた二棟。煉瓦の壁は保存され、現在は多くの人が訪れる文化・商業施設となっている。',
   },
   changed: {
+    template: 'archive',
     title: '港の建物台帳',
     label: '現代・横浜港アーカイブ',
     style: 'record',
@@ -183,6 +205,7 @@ export const documents = {
     body: '旧第一号倉庫\n\n横濱港永久発展計画に伴い、新港埠頭は拡張。貨物取扱量の増大と設備の大型化に対応するため、旧第一号倉庫は撤去された。跡地には大型の荷役施設が建設された。',
   },
   records: {
+    template: 'journal',
     title: '倉庫日誌と新聞社の勤務録',
     label: '十一月十一日　記録の写し',
     style: 'record',
@@ -194,6 +217,7 @@ export const documents = {
 十七時四十五分から二十時十五分まで、三崎記者と編集者が社内で原稿の校正にあたる。`,
   },
   harris: {
+    template: 'letter',
     title: 'ハリスの書簡',
     label: '宛先の一部が欠けた写し・抄訳',
     style: 'letter',
@@ -207,6 +231,7 @@ export const documents = {
 エドワード・ハリス`,
   },
   signed: {
+    template: 'cargo',
     title: '臨時搬出簿',
     label: '十一月十一日　原本の取材メモ',
     style: 'record',
@@ -219,6 +244,7 @@ export const documents = {
 「久世さんご本人でした。書類はあとで届けるとおっしゃった。中身までは見ていません」`,
   },
   plan: {
+    template: 'plan',
     title: '横濱港永久発展計画',
     label: '計画案・要旨',
     style: 'record',
@@ -231,6 +257,7 @@ export const documents = {
 「二十日、象の鼻にて最終の打合せ」`,
   },
   future: {
+    template: 'archive',
     title: '港湾整備のあゆみ',
     label: '現代・横浜港アーカイブ',
     style: 'record',
@@ -238,6 +265,7 @@ export const documents = {
     body: '計画は成功を収め、港には世界から貨物が集まった。大型船のため石造りの船渠は取り壊され、高架の貨物線が旧線に取って代わった。赤煉瓦の倉庫群も新設備に順次建て替えられた。',
   },
   restored: {
+    template: 'archive',
     title: '港の建物台帳',
     label: '現代・横浜港アーカイブ',
     style: 'record',
@@ -245,6 +273,7 @@ export const documents = {
     body: '旧第一号倉庫・旧第二号倉庫\n\n貨物倉庫としての役目を終えた二棟。煉瓦の壁は保存され、現在は多くの人が訪れる文化・商業施設となっている。',
   },
   last: {
+    template: 'letter',
     title: '相棒からの最後の手紙',
     label: '横浜港アーカイブ所蔵　三崎航太郎の遺稿',
     style: 'letter',

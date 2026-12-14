@@ -1,0 +1,658 @@
+/* Klee One SemiBold, subset of the characters used in the collection. See public/licenses/Klee-One.txt. */
+@font-face {
+  font-family: 'Klee One';
+  src: url('./klee-one-ja.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* Keep the shared sheet, close button and all other dialogs independent of the reader. */
+dialog:has(.document-viewer) {
+  width: min(100% - 16px, 610px);
+  max-height: 95dvh;
+  background: #e6d4b4 url('./grain.svg');
+  overscroll-behavior: contain;
+}
+.sheet:has(.document-viewer) > header {
+  height: 51px;
+  padding-left: 16px;
+}
+.inside:has(> .document-viewer) {
+  padding: 0;
+}
+dialog:has(.document-viewer[data-expanded='true']) {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+.reading-tools {
+  display: flex;
+  position: sticky;
+  top: 51px;
+  z-index: 1;
+  align-items: center;
+  background: #fff9eb;
+  padding-inline: 7px;
+  box-shadow: 0 1px 4px #42260345;
+}
+.reading-tools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: bold;
+}
+.reading-tools button:enabled:hover {
+  background: #c4a16d20;
+}
+.reading-tools button:nth-child(2) {
+  width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.reading-tools button:last-child {
+  margin-left: auto;
+}
+.reading-tools .writing-mode {
+  padding-inline: 14px;
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.document-desk {
+  padding: clamp(10px, 3.4vw, 22px);
+  max-width: 910px;
+  margin: auto;
+}
+.document-caption {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 18px 3px 6px;
+  color: #564831;
+  font-size: 13px;
+}
+.document-caption .face {
+  width: 30px;
+  height: 30px;
+}
+.document-caption small {
+  margin-left: auto;
+  text-align: right;
+}
+.document-desk > .primary {
+  font-size: 16px;
+  margin: 16px auto 5px;
+  max-width: 500px;
+}
+.folio {
+  --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif;
+  --hand: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --pad: clamp(15px, 4.8vw, 30px);
+  --stock: #fff5d9;
+  color: #392d1f;
+  font-family: var(--serif);
+  position: relative;
+  isolation: isolate;
+  background: url('./grain.svg'), var(--stock);
+  box-shadow:
+    0 1px 2px #46311855,
+    0 5px 10px #70542538,
+    inset 0 0 24px #84542221;
+  padding: var(--pad);
+  line-break: strict;
+  overflow-wrap: anywhere;
+  text-align: start;
+  line-height: 1.85;
+}
+.folio h2 {
+  font-size: 1.28em;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-wrap: balance;
+}
+.folio rt {
+  font-size: max(9px, 0.48em);
+}
+.folio .transcript {
+  white-space: pre-wrap;
+}
+.folio .hand,
+.folio-letter .transcript,
+.folio-notebook .transcript {
+  font-family: var(--hand);
+  font-weight: 600;
+  color: #243849;
+}
+
+/* Letters. Only the first sheet was sent by post. */
+.folio-letter {
+  --stock: #ffefc9;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.folio-letter h2 {
+  font-size: max(16px, 0.95em);
+  margin: 0 0 10px;
+  color: #584429;
+}
+.stationery {
+  position: relative;
+  background:
+    linear-gradient(178deg, transparent 32%, #88582320 34%, #fff9e891 34.4%, transparent 36%),
+    linear-gradient(181deg, transparent 65%, #fef8d98f 66.6%, #76431d1f 67%, transparent 69%),
+    url('./grain.svg'), radial-gradient(ellipse at center, #fffaea 25%, var(--stock) 90%);
+  padding: calc(var(--pad) + 10px) var(--pad) 2em;
+  box-shadow:
+    0 2px 4px #4a321757,
+    inset 0 0 26px #97551944;
+}
+.stationery .postmark {
+  width: clamp(77px, 27%, 120px);
+  right: 4%;
+  top: 9px;
+  opacity: 0.8;
+}
+.letter-date {
+  width: 70%;
+  text-wrap: balance;
+  font: 600 clamp(14px, 0.82em, 5.3vw)/1.7 var(--hand);
+  color: #674e33;
+  margin-bottom: clamp(24px, 5vw, 37px);
+}
+.folio-letter .transcript {
+  font-size: 1.095em;
+  line-height: 1.9;
+  background: repeating-linear-gradient(
+    transparent 0 calc(1.9em - 1px),
+    #93652338 calc(1.9em - 1px) 1.9em
+  );
+}
+.autograph {
+  display: inline-block;
+  width: 100%;
+  text-align: right;
+  letter-spacing: 0.06em;
+}
+.folio[data-document='last'] {
+  background: #f7faf9;
+  padding: 12px;
+  border-top: 4px solid var(--teal);
+}
+.folio-letter .archive-credit {
+  font: 500 max(13px, 0.78em)/1.7 sans-serif;
+  text-align: center;
+  color: #43595c;
+  margin: 0 0 14px;
+}
+.folio[data-document='last'] .stationery {
+  --stock: #f5dfb6;
+  padding-inline: 6%;
+}
+.folio[data-document='harris'] .stationery {
+  background: url('./grain.svg'), #f7f5e5;
+  box-shadow:
+    0 2px 6px #331b0b44,
+    inset 0 0 38px #625a4630;
+  outline: 1px solid #746b4b88;
+  outline-offset: -7px;
+}
+.folio[data-document='harris'] .letter-date {
+  font-family: var(--serif);
+  width: auto;
+  padding-bottom: 10px;
+  border-bottom: 3px double #675c45;
+}
+.folio[data-document='harris'] .transcript {
+  font: 1em/2 var(--serif);
+  background: none;
+  color: #292821;
+}
+
+/* Newspaper. Independent upper and lower columns read from the right. */
+.folio-press {
+  container-type: inline-size;
+  max-width: 32em;
+  margin: auto;
+  --pad: clamp(12px, 3.8vw, 26px);
+  color: #28261f;
+  background:
+    url('./grain.svg'), linear-gradient(91deg, #d9d4c3, #f5efdd 49%, #e1dac7 50%, #eee9d9 53%, #e5e1d5);
+  padding-block: 12px 19px;
+}
+.masthead {
+  border-block: 4px double;
+  text-align: center;
+  padding: 10px 0 6px;
+  font-size: min(0.9em, 8cqi);
+  font-weight: bold;
+  letter-spacing: 0.14em;
+}
+.masthead h2 {
+  font-size: clamp(30px, 2.9em, 12vw);
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  line-height: 1.35;
+  margin-bottom: 3px;
+  text-shadow: 0.4px 0.5px #2f2a21;
+}
+.folio-press .transcript {
+  white-space: normal;
+  line-height: 1.72;
+  border-bottom: 1px solid;
+}
+.news-lead {
+  padding-block: 14px;
+  border-bottom: 1px solid;
+}
+.news-lead h3 {
+  font-size: 1.32em;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+}
+.news-lead h3 span {
+  display: block;
+  font-size: 0.83em;
+  letter-spacing: 0.15em;
+}
+.news-story {
+  margin-block: 14px;
+}
+.news-story,
+.news-lead p {
+  text-align: justify;
+}
+[data-horizontal='false'] .folio-press .transcript {
+  direction: rtl;
+  overflow: auto;
+  font-size: clamp(1em, 0.55em + 3.25cqi, 1.55em);
+}
+[data-horizontal='false'] .folio-press :is(.news-lead, .news-story) {
+  writing-mode: vertical-rl;
+  direction: ltr;
+  width: max-content;
+  height: 16em;
+  margin: 14px auto;
+  padding: 0;
+  letter-spacing: 0.05em;
+}
+[data-horizontal='false'] .folio-press .news-lead {
+  border: none;
+}
+[data-horizontal='false'] .folio-press .news-lead h3 {
+  white-space: nowrap;
+  border-left: 3px double;
+  padding-left: 0.42em;
+  margin-left: 0.65em;
+  line-height: 1.84;
+}
+[data-horizontal='false'] .folio-press .news-lead p {
+  line-height: 2.1;
+}
+[data-horizontal='false'] .folio-press .news-story {
+  border-top: 1px solid;
+  padding-top: 0.8em;
+  height: 17em;
+  line-height: 1.95;
+}
+[data-horizontal='true'] .folio-press .news-story {
+  white-space: pre-line;
+}
+
+/* Bound notebook with a soft gutter and a pencil margin. */
+.folio-notebook {
+  --stock: #fff8de;
+  padding-left: calc(var(--pad) + 18px);
+  background:
+    linear-gradient(90deg, #8a5934 0 6px, #65401d66 7px, #fdf5d699 13px, transparent 25px),
+    linear-gradient(90deg, transparent 22px, #ab4a426b 22px 23px, transparent 23px), url('./grain.svg'),
+    var(--stock);
+  box-shadow:
+    0 2px #beaa7a,
+    0 4px #f8eccc,
+    0 6px 9px #58391677;
+  border-radius: 1px 9px 9px 1px;
+}
+.folio-notebook h2 {
+  text-align: left;
+  font: 600 1.32em/1.6 var(--hand);
+  padding-block: 0.25em;
+  border-bottom: 2px solid #46524a;
+  transform: rotate(-1deg);
+}
+.notebook-date {
+  font: 600 max(0.86em, 14px)/1.55 var(--hand);
+  text-align: right;
+  margin: 0.65em 0 1.5em;
+  color: #725137;
+}
+.folio-notebook .transcript {
+  white-space: normal;
+  font-size: 1.09em;
+  background: repeating-linear-gradient(transparent 0 calc(2em - 1px), #57776844 calc(2em - 1px) 2em);
+}
+.folio-notebook p {
+  margin-bottom: 2em;
+  line-height: 2;
+}
+.folio-notebook p:last-child {
+  margin: 0 0.3em 1em 0.7em;
+  color: #4d4636;
+  transform: rotate(-1deg);
+  transform-origin: bottom left;
+}
+
+/* Delivery slip, manifest, and the reporter's copy of the release ledger. */
+.folio-cargo {
+  --stock: #f3e7c9;
+  --rule: #86573e;
+  padding-inline: clamp(9px, 3vw, 21px);
+  background: url('./grain.svg'), linear-gradient(93deg, #e7d4ad, #f9efda 7%, var(--stock));
+}
+.folio-cargo h2 {
+  letter-spacing: 0.16em;
+  color: #492f20;
+  padding-block: 0.22em;
+  border-block: 4px double var(--rule);
+}
+.cargo-date {
+  text-align: right;
+  margin: 0.8em 0.2em;
+  font-size: max(14px, 0.84em);
+}
+.folio-cargo .transcript {
+  white-space: normal;
+}
+.ledger-scroll,
+.draft-drawing {
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+.folio-cargo table {
+  border: 2px solid var(--rule);
+  border-collapse: collapse;
+  width: 100%;
+  line-height: 1.65;
+  font-size: max(15px, 0.97em);
+  text-align: left;
+}
+.folio-cargo table + table {
+  margin-top: 0.55em;
+}
+.folio-cargo :is(th, td) {
+  border: 1px solid var(--rule);
+  padding: 0.58em 0.45em;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.folio-cargo th {
+  min-width: 5.3em;
+  width: 34%;
+  text-align: center;
+  background: #91562e10;
+  color: #613622;
+  font-size: 0.95em;
+}
+.folio-cargo td {
+  font-weight: 600;
+  font-family: var(--hand);
+  color: #213a4b;
+}
+.folio-cargo p {
+  padding: 0.65em 0.45em 0;
+  font-size: max(14px, 0.92em);
+  white-space: pre-line;
+}
+.folio[data-document='manifest'] {
+  --stock: #ede5c7;
+  --rule: #566154;
+}
+.folio[data-document='manifest'] td {
+  padding-inline: 0.24em;
+  text-align: center;
+  white-space: nowrap;
+}
+.folio[data-document='manifest'] td:first-child {
+  min-width: 3.7em;
+  white-space: normal;
+}
+.folio[data-document='signed'] {
+  --stock: #fff4d3;
+  --rule: #695746;
+}
+.folio[data-document='signed'] p {
+  margin: 1em 0.35em 0;
+  padding: 0.9em 0.25em;
+  border-top: 1px dashed var(--rule);
+  font: 600 1em/1.85 var(--hand);
+  color: #203643;
+}
+
+/* The experimental log separates copied transmissions from observations. */
+.folio-experiment {
+  --stock: #eeefe3;
+  border-top: 6px solid #3b504d;
+  color: #28382e;
+}
+.experiment-source {
+  font-size: 0.88em;
+  letter-spacing: 0.11em;
+}
+.folio-experiment h2 {
+  text-align: left;
+  font-size: 1.38em;
+  margin-block: 0.36em 0.86em;
+  border-bottom: 3px double #5e6e5d;
+  padding-bottom: 0.3em;
+}
+.folio-experiment .transcript {
+  white-space: normal;
+}
+.folio-experiment h3 {
+  font-size: 0.98em;
+  background: #43564614;
+  border-left: 3px solid #516454;
+  padding: 0.25em 0.65em;
+  margin-bottom: 0.55em;
+}
+.folio-experiment blockquote {
+  white-space: pre-line;
+  margin: 1.1em 0 1.4em;
+  padding: 0.68em 0.42em;
+  font: 600 1.03em/2 var(--hand);
+  color: #243744;
+  border-block: 1px solid #807d68;
+  box-shadow: 0 2px 3px #423f2d22;
+  background: url('./grain.svg'), #fffbea;
+}
+
+/* Two extracts from separate books, kept in the order of the source. */
+.folio-journal {
+  --stock: #dfd1b0;
+  padding-inline: 4%;
+  background: url('./grain.svg'), var(--stock);
+}
+.folio-journal h2 {
+  font-size: 1.12em;
+}
+.journal-date {
+  text-align: center;
+  font-size: 0.9em;
+  margin: 0.3em 0 1em;
+}
+.folio-journal .transcript {
+  white-space: normal;
+}
+.folio-journal section {
+  padding: 0.85em;
+  box-shadow: 1px 2px 4px #60462e39;
+  background: url('./grain.svg'), #fff9e6;
+  border-left: 4px solid #7a4c3a;
+}
+.folio-journal section + section {
+  margin-top: 1.2em;
+  border-color: #4c605b;
+  background-color: #f9f7ec;
+}
+.folio-journal h3 {
+  font-size: 0.98em;
+  color: #5b3a2a;
+  padding-bottom: 0.42em;
+  border-bottom: 3px double #92725b;
+}
+.folio-journal section + section h3 {
+  color: #284644;
+  border-color: #58605a;
+}
+.folio-journal p {
+  padding-block: 0.55em;
+  border-bottom: 1px solid #877d6744;
+  font: 600 1em/1.85 var(--hand);
+}
+
+/* A proposal with an existing marginal note, still pending a decision. */
+.folio-plan {
+  --stock: #fffae7;
+  outline: 4px double #8c6a46;
+  outline-offset: -8px;
+  padding: calc(var(--pad) + 10px);
+}
+.plan-label {
+  color: #784934;
+  font-size: 0.9em;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+.folio-plan h2 {
+  font-size: 1.37em;
+  margin: 0.32em 0 0.94em;
+  padding-bottom: 0.58em;
+  border-bottom: 1px solid #73573b;
+}
+.folio-plan .transcript {
+  white-space: normal;
+}
+.folio-plan .transcript > p:first-child {
+  text-indent: 1em;
+  line-height: 2;
+  text-align: justify;
+}
+.plan-status {
+  padding: 0.82em 0;
+  margin: 1em 0 1.8em;
+  border-block: 1px solid #90725177;
+  font-size: max(0.9em, 14px);
+}
+.folio-plan aside {
+  white-space: pre-line;
+  transform: rotate(-1.4deg);
+  transform-origin: bottom left;
+  margin-inline: 6% 0.3em;
+  line-height: 1.8;
+}
+
+/* Technical sheets use a separate drawing surface that can pan as text is enlarged. */
+.folio-route,
+.folio-blueprint {
+  color: #f7f3d8;
+  background: url('./grain.svg'), linear-gradient(105deg, #123749, #234f63 42%, #18394e);
+  outline: 1px solid #e4edd3b3;
+  outline-offset: -8px;
+  padding: calc(var(--pad) + 6px);
+}
+.draft-label {
+  font-size: 0.89em;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #e0eee8;
+}
+.draft-drawing {
+  margin: 1em 0;
+  border-block: 3px double #e4edd37d;
+}
+.freight-line {
+  min-width: 14.6em;
+  display: flex;
+  align-items: center;
+  padding: 1.9em 0 1.6em;
+  font-size: 0.94em;
+}
+.freight-line span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9em;
+  justify-content: space-between;
+  min-width: 4em;
+}
+.freight-line svg {
+  width: 2.5em;
+  height: 2.5em;
+  stroke-width: 1.1;
+}
+.freight-line i {
+  flex: 1;
+  margin-bottom: 2.8em;
+  border-top: 1px dashed currentColor;
+}
+.folio-route .transcript {
+  font: 600 1.04em/1.9 var(--hand);
+}
+
+/* Modern holdings use the same layout across all historical versions. */
+.folio-archive {
+  background: #fff;
+  color: #22393d;
+  font-family: inherit;
+  padding: 0;
+  box-shadow: 0 2px 4px #17343522;
+  border-top: 4px solid #215658;
+}
+.archive-source {
+  display: flex;
+  align-items: center;
+  gap: 0.64em;
+  padding: 1em var(--pad);
+  color: #255a5e;
+  background: #e8f1f0;
+  font-size: max(14px, 0.86em);
+  font-weight: 600;
+}
+.archive-title {
+  padding: 1.25em 0 0.9em;
+  margin-inline: var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  border-bottom: 1px solid #cbd7d6;
+}
+.archive-title h2,
+.folio-archive h3 {
+  text-align: left;
+  font-family: inherit;
+  letter-spacing: normal;
+  font-weight: 700;
+}
+.archive-title strong {
+  color: #28565a;
+  border-radius: 3px;
+  font-size: max(13px, 0.77em);
+  padding: 1px 0.55em;
+  border: 1px solid #629394;
+}
+.folio-archive .transcript {
+  padding: 1.2em var(--pad) 1.9em;
+  white-space: normal;
+}
+.folio-archive h3 {
+  font-size: 1.05em;
+  margin-bottom: 0.7em;
+}
