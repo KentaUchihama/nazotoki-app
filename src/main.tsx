@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronRight,
   Clock3,
   Files,
@@ -24,9 +25,9 @@ import { places, type Doc } from './materials.ts'
 import {
   advance,
   current,
+  deliveryFor,
   hint,
   historyOf,
-  ready,
   restore,
   reveal,
   saveKey,
@@ -64,6 +65,10 @@ function readSave(): { state: State | null; warning: string } {
   }
 }
 
+function atBottom(feed: HTMLDivElement) {
+  return feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 2
+}
+
 function App() {
   const [initial] = useState(readSave)
   const [state, setState] = useState(initial.state)
@@ -73,13 +78,15 @@ function App() {
   const [panel, open] = useState<Panel | null>(null)
   const [archive, setArchive] = useState<number | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
+  const [readingBack, setReadingBack] = useState(false)
   const scene = state && current(state)
-  const waiting = state && !ready(state)
+  const delivery = state && deliveryFor(state)
+  const waiting = delivery && delivery.type !== 'action'
+  const autoDelay = delivery?.type === 'auto' ? delivery.delay : null
   const active = playing && tab === 'chat' && archive === null && !panel
   const close = () => open(null)
   function navigate(next: Tab, chapter: number | null = null) {
-    follow.current = true
+    setReadingBack(false)
     setArchive(chapter)
     select(next)
   }
@@ -105,12 +112,28 @@ function App() {
   }, [state])
 
   useEffect(() => {
-    if (!active || !waiting || !scene || !state) return
-    const line = scene.messages[state.shown - 1]
-    const delay = 'text' in line ? Math.min(3300, 550 + line.text.length * 48) : 1100
-    const timer = setTimeout(() => setState((prev) => prev && reveal(prev)), delay)
-    return () => clearTimeout(timer)
-  }, [active, waiting, scene, state])
+    if (!active || !state || readingBack || autoDelay === null) return
+    let timer: number | undefined
+    // Always allow a full reading interval after returning from another window.
+    const schedule = () => {
+      window.clearTimeout(timer)
+      if (document.hidden) return
+      timer = window.setTimeout(() => {
+        if (document.hidden || !scroll.current) return
+        if (!atBottom(scroll.current)) {
+          setReadingBack(true)
+          return
+        }
+        setState((prev) => (prev && prev === state ? reveal(prev) : prev))
+      }, autoDelay)
+    }
+    document.addEventListener('visibilitychange', schedule)
+    schedule()
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', schedule)
+    }
+  }, [active, autoDelay, readingBack, state])
 
   useLayoutEffect(() => {
     const feed = scroll.current
@@ -119,8 +142,14 @@ function App() {
       feed.scrollTop = 0
       return
     }
-    if (!follow.current) return
-    feed.scrollTop = feed.scrollHeight
+    const newest = feed.querySelector<HTMLElement>('.timeline > :last-child')
+    // A tall bubble on a landscape phone must start with its first line in view.
+    if (newest && newest.offsetHeight > feed.clientHeight - 24) {
+      feed.scrollTop = newest.offsetTop - 12
+      setReadingBack(!atBottom(feed))
+    } else {
+      feed.scrollTop = feed.scrollHeight
+    }
     if (scene?.action.type === 'ending') {
       const direction = feed.querySelector<HTMLElement>('.narration:last-of-type')
       if (direction) feed.scrollTop = Math.min(feed.scrollTop, direction.offsetTop - 12)
@@ -230,6 +259,25 @@ function App() {
             最新の通信に戻る
           </button>
         )
+      if (waiting && readingBack)
+        return (
+          <button
+            className="read-more"
+            onClick={() => {
+              const feed = scroll.current
+              if (feed) feed.scrollTop = feed.scrollHeight
+              setReadingBack(false)
+            }}
+          >
+            最新のメッセージへ <ChevronDown size={18} />
+          </button>
+        )
+      if (delivery?.type === 'tap')
+        return (
+          <button className="read-more" onClick={() => setState(reveal(state))}>
+            タップで続きを読む <ChevronDown size={18} />
+          </button>
+        )
       if (waiting)
         return (
           <div className="receiving" role="status">
@@ -309,7 +357,7 @@ function App() {
           ref={scroll}
           onScroll={(e) => {
             const el = e.currentTarget
-            if (tab === 'chat') follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
+            if (tab === 'chat' && archive === null) setReadingBack(!atBottom(el))
           }}
         >
           {/* Keep the answer field mounted while checking the correspondence or files. */}

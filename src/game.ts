@@ -19,6 +19,21 @@ export function current(state: State) {
 export function ready(state: State) {
   return state.shown === current(state).messages.length
 }
+// Final lines already wait for a reply, a document or another explicit action.
+export function deliveryFor(state: State) {
+  const messages = current(state).messages
+  const next = messages[state.shown]
+  if (!next) return { type: 'action' } as const
+
+  const line = messages[state.shown - 1]
+  const length = 'text' in line ? Array.from(line.text.trim()).length : 0
+  if (length >= 36 || (line.type === 'message' && line.important)) return { type: 'tap' } as const
+
+  const readingTime = length ? 600 + 80 * length : 1200
+  const pause = next.type === 'message' && next.important ? 650 : 0
+  return { type: 'auto', delay: readingTime + pause } as const
+}
+
 export function reveal(state: State): State {
   const length = current(state).messages.length
   return { ...state, shown: Math.min(state.shown + 1, length) }

@@ -650,6 +650,26 @@ dialog {
   line-height: 1.65;
   gap: 16px;
 }
+.read-more,
+.receiving {
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.read-more {
+  width: 100%;
+  color: var(--teal);
+  background: #fff9e7;
+  border: 1px solid #aa8e5c;
+  border-radius: 6px;
+  box-shadow: 0 2px #927545;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.read-more svg {
+  color: var(--rust);
+}
 .receiving {
   text-align: center;
   padding: 14px;

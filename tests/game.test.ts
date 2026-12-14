@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   advance,
   current,
+  deliveryFor,
   hint,
   historyOf,
   isCorrect,
@@ -187,4 +188,29 @@ test('each delivery reveals exactly one line, with no later threads unlocked', (
   )
   assert.equal(docs.length, 16)
   assert.equal(puzzles.length, 15)
+})
+
+test('short messages advance automatically, long or important lines wait for one tap', () => {
+  const contact = until('connected')
+  assert.equal(deliveryFor(contact).type, 'auto')
+  assert.equal(deliveryFor(reveal(contact)).type, 'auto')
+  assert.equal(deliveryFor(readScene(contact)).type, 'action')
+
+  const long = until('memory')
+  assert.equal(deliveryFor(long).type, 'tap')
+  const shortImportant = reveal(long)
+  assert.equal(shortImportant.shown, 2)
+  assert.equal(deliveryFor(restore(JSON.stringify(shortImportant))).type, 'tap')
+  const after = reveal(shortImportant)
+  assert.equal(after.shown, 3)
+  assert.equal(deliveryFor(after).type, 'auto')
+})
+
+test('give the next important line a beat and let scene actions take precedence', () => {
+  const ordinary = deliveryFor(until('rail'))
+  const dramatic = deliveryFor(until('signal'))
+  assert.ok(ordinary.type === 'auto' && dramatic.type === 'auto' && dramatic.delay > ordinary.delay)
+  assert.equal(deliveryFor(reveal(until('signal'))).type, 'tap')
+  assert.equal(deliveryFor(until('to-dock')).type, 'action')
+  assert.equal(deliveryFor(until('end')).type, 'action')
 })

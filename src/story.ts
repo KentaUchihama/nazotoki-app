@@ -10,10 +10,9 @@ export const chapters = [
   ['終章', '相棒からの最後の手紙', '十一月下旬'],
 ]
 
+type Dialogue = { type: 'message'; speaker: keyof typeof people; text: string; important?: boolean }
 export type Message =
-  | { type: 'message'; speaker: keyof typeof people; text: string }
-  | { type: 'narration'; text: string }
-  | { type: 'document' | 'historyChange'; doc: Doc }
+  Dialogue | { type: 'narration'; text: string } | { type: 'document' | 'historyChange'; doc: Doc }
 export type Action =
   | { type: 'arrive'; place: Place }
   | { type: 'reply'; text: string }
@@ -32,8 +31,9 @@ export type Puzzle = {
   prototypeAnswer: string | null
 }
 const n = (text: string): Message => ({ type: 'narration', text })
-const k = (text: string): Message => ({ type: 'message', speaker: 'k', text })
-const s = (text: string): Message => ({ type: 'message', speaker: 's', text })
+const k = (text: string): Dialogue => ({ type: 'message', speaker: 'k', text })
+const s = (text: string): Dialogue => ({ type: 'message', speaker: 's', text })
+const important = (line: Dialogue): Dialogue => ({ ...line, important: true })
 const doc = (doc: Doc): Message => ({ type: 'document', doc })
 const change = (doc: Doc): Message => ({ type: 'historyChange', doc })
 const arrive = (place: Place): Action => ({ type: 'arrive', place })
@@ -164,7 +164,7 @@ export const scenes: Scene[] = [
     1,
     [
       k('盗まれたのは、船と陸の間で遠くまで電信を送るために英国から持ち込まれた試験機なんだ。'),
-      k('実験を手伝った久世さんは、僕に港のことを教えてくれた人なんだ。'),
+      important(k('実験を手伝った久世さんは、僕に港のことを教えてくれた人なんだ。')),
       n('十五年前、船渠のそばで。'),
       k('おじさん！ 船の下って、どうなってるの？'),
       s('おじさんとは失礼だな。まだ二十七だぞ。分からないことがあったら、自分の目で確かめるといい。'),
@@ -240,10 +240,11 @@ export const scenes: Scene[] = [
       {
         type: 'message',
         speaker: 'h',
+        important: true,
         text: '船からではない。この電文は、これから先の横濱から届いたのかもしれない。',
       },
       n('実験の夜に聞いた言葉を、航太郎が書き写した。'),
-      k('未来からの通信……。僕と君が話せているのも、あの装置と関係があるのかもしれない。'),
+      important(k('未来からの通信……。僕と君が話せているのも、あの装置と関係があるのかもしれない。')),
       k('でも、ハリスさんに黙って送信を試したのは誰だ？ まずは装置を追おう。'),
       doc('manifest'),
     ],
@@ -291,7 +292,7 @@ export const scenes: Scene[] = [
     'theft',
     3,
     [
-      k('第一号倉庫も残っている！ 変わったのは君の街じゃない。記録のほうだ。'),
+      important(k('第一号倉庫も残っている！ 変わったのは君の街じゃない。記録のほうだ。')),
       k('「横濱港永久発展計画」……港を大きくするために、古い建物を取り壊すのか。'),
       k(
         'それと、編集者から連絡があったんだ。僕が取材を終えて新聞社に戻った日のこと、覚えていてくれたよ。',
@@ -361,7 +362,7 @@ export const scenes: Scene[] = [
     [
       k('教えてくれた場所で、臨時搬出簿の原本を見つけた。あの晩の係員にも話を聞けたよ。'),
       doc('signed'),
-      k('……そうか。僕も薄々気づいていたんだ。でも、何かの間違いであってほしかった。'),
+      important(k('……そうか。僕も薄々気づいていたんだ。でも、何かの間違いであってほしかった。')),
       k('署名だけでは箱の中身も、持ち出した訳も分からない。久世さんに会って聞かなくちゃ。'),
       doc('plan'),
     ],
@@ -431,7 +432,7 @@ export const scenes: Scene[] = [
     5,
     [
       n('航太郎から、二人のやりとりが届く。'),
-      k('久世さん。あの木箱を持ち出したのは、あなたですね。'),
+      important(k('久世さん。あの木箱を持ち出したのは、あなたですね。')),
       s(
         '……ああ。私が装置を盗んだ。君に罪を着せるつもりはなかった。だが君が捕まったと知っても、私は計画を優先した。',
       ),
@@ -445,7 +446,7 @@ export const scenes: Scene[] = [
         'ハリス氏に断られ、機械を返されてしまう前に持ち出した。計画にはもう内諾を得ている。あとは正式に決まるのを待つだけだ。',
       ),
       s('これで、私たちが築いた横濱は未来まで残るはずだ。'),
-      k('久世さん。あなたは、その先の未来を見たのですか？'),
+      important(k('久世さん。あなたは、その先の未来を見たのですか？')),
       doc('future'),
     ],
     q(
@@ -481,7 +482,7 @@ export const scenes: Scene[] = [
     'final',
     5,
     [
-      k('成功するからこそ、久世さんの好きな風景が消えるのか……。'),
+      important(k('成功するからこそ、久世さんの好きな風景が消えるのか……。')),
       k('僕らが最初に交わした手紙を覚えてるかい？ あの日から変わらず、ここにあるものを教えてほしい。'),
     ],
     q(
@@ -496,14 +497,14 @@ export const scenes: Scene[] = [
     'decision',
     5,
     [
-      k('久世さん。あなたが見た未来には、続きがあったんです。'),
+      important(k('久世さん。あなたが見た未来には、続きがあったんです。')),
       k(
         '計画が成功すれば、もっと大きな船や荷物のために、今ある港は造り替えられる。けれど、役目を終えた先には、こんな未来もあるんです。',
       ),
       n('航太郎が、あなたと歩いた港の景色を一つずつ語っていく。'),
-      s('残っていたのか。私たちの造ったものは……。'),
+      important(s('残っていたのか。私たちの造ったものは……。')),
       s('あの汽車の道を、今度は人が歩くんだね。'),
-      s('計画を撤回しよう。装置を返して、私のしたことをすべて話す。……航太郎、すまなかった。'),
+      important(s('計画を撤回しよう。装置を返して、私のしたことをすべて話す。……航太郎、すまなかった。')),
       k(
         '僕は今回のことを記事にします。あなたがしたことも、あなたが守りたかったものも。それが、僕の仕事ですから。',
       ),
@@ -523,7 +524,7 @@ export const scenes: Scene[] = [
       k(
         'どうやら、そろそろお別れみたいだね。一度も会ったことがないのに、君とは随分長い付き合いだった気がするよ。',
       ),
-      k('僕はこれからも、この街のことを書き続けるよ。ありがとう、相棒！'),
+      important(k('僕はこれからも、この街のことを書き続けるよ。ありがとう、相棒！')),
       n('大正二年の横濱との通信が、静かに閉じた。'),
     ],
     next('現代のアーカイブを開く'),
