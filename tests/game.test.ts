@@ -16,8 +16,13 @@ import {
 import { documents, places, type Doc } from '../src/materials.ts'
 import { scenes } from '../src/story.ts'
 
+function readScene(state: State) {
+  while (!ready(state)) state = reveal(state)
+  return state
+}
+
 function finish(s: State, skip = false) {
-  const state = reveal(s, true)
+  const state = readScene(s)
   const a = current(state).action
   if (a.type === 'puzzle')
     return advance(state, skip ? { type: 'skip' } : { type: 'answer', text: keyword(a.question) })
@@ -60,7 +65,7 @@ test('only shown materials and ready locations are available', () => {
   assert.equal(advance(state, { type: 'skip' }), state)
   const road = until('to-station')
   assert.deepEqual(historyOf(road).locations, [])
-  assert.deepEqual(historyOf(reveal(road, true)).locations, ['station'])
+  assert.deepEqual(historyOf(readScene(road)).locations, ['station'])
   const q1 = until('station')
   assert.equal(advance(q1, { type: 'answer', text: 'test02' }), q1)
   assert.equal(advance(q1, { type: 'next' }), q1)
@@ -114,7 +119,7 @@ for (const skip of [false, true])
     assert.equal(advance(state, { type: 'skip' }), state)
   })
 test('story gates, historical versions and archival letter', () => {
-  const at = (id: string) => historyOf(reveal(until(id), true))
+  const at = (id: string) => historyOf(readScene(until(id)))
   assert.equal(at('before').version, 'old')
   assert.equal(at('rewrite').version, 'changed')
   assert.deepEqual(at('rewrite').docs.slice(-2), ['old', 'changed'])
@@ -143,4 +148,43 @@ test('reject damaged, obsolete or inconsistent saves', () => {
   ]) {
     assert.throws(() => restore(JSON.stringify({ ...start(), ...patch })))
   }
+})
+
+test('each delivery reveals exactly one line, with no later threads unlocked', () => {
+  let state = start()
+  for (const scene of scenes) {
+    while (!ready(state)) {
+      const before = historyOf(state).threads
+      state = reveal(state)
+      const after = historyOf(state).threads
+      assert.equal(after.length, scene.chapter + 1)
+      assert.deepEqual(after.slice(0, -1), before.slice(0, -1))
+      assert.equal(after.at(-1)!.length, before.at(-1)!.length + 1)
+    }
+    const before = historyOf(state).threads
+    state = finish(state)
+    if (current(state).chapter > scene.chapter) {
+      const { threads } = historyOf(state)
+      assert.deepEqual(threads.at(-1), [
+        { type: 'chapter', chapter: scene.chapter + 1 },
+        current(state).messages[0],
+      ])
+      const previous = threads[scene.chapter]
+      assert.deepEqual(previous.slice(0, before[scene.chapter].length), before[scene.chapter])
+      if (scene.action.type === 'reply')
+        assert.deepEqual(previous.at(-1), {
+          type: 'message',
+          speaker: 'me',
+          text: scene.action.text,
+        })
+    }
+  }
+  const { threads, docs, puzzles } = historyOf(restore(JSON.stringify(state)))
+  assert.equal(threads.length, 7)
+  assert.deepEqual(
+    threads.map((t) => t.filter((line) => line.type === 'result').length),
+    [1, 3, 3, 2, 2, 4, 0],
+  )
+  assert.equal(docs.length, 16)
+  assert.equal(puzzles.length, 15)
 })

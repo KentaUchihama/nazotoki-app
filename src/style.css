@@ -650,13 +650,49 @@ dialog {
   line-height: 1.65;
   gap: 16px;
 }
-.catchup {
-  min-height: 50px;
-  width: 100%;
-  border: 1px solid #988762;
-  border-radius: 7px;
+.receiving {
+  text-align: center;
+  padding: 14px;
   font-size: 14px;
-  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: #665435;
+}
+.puzzle-page {
+  padding: 18px clamp(14px, 4.8vw, 30px) 24px;
+}
+.puzzle-page h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  letter-spacing: 0.1em;
+  font-size: 21px;
+}
+.puzzle-empty {
+  text-align: center;
+}
+.puzzle-empty > svg {
+  color: var(--rust);
+  margin: 12px 0;
+}
+.puzzle-empty p {
+  font-size: 14px;
+  margin: 12px 0 24px;
+}
+nav button span {
+  display: flex;
+  position: relative;
+}
+.available::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ad3722;
+  box-shadow: 0 0 0 2px #fffaef;
 }
 nav {
   background: #fffaef;
@@ -792,10 +828,6 @@ dialog::backdrop {
 }
 .settings button {
   gap: 14px;
-}
-.settings button span {
-  margin-left: auto;
-  font-weight: bold;
 }
 .danger,
 [role='alert'] {
@@ -1015,9 +1047,6 @@ dialog::backdrop {
     translate: 0 0;
   }
 }
-.instant .timeline > * {
-  animation: none;
-}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -1187,5 +1216,21 @@ dialog::backdrop {
 @media (max-width: 360px) {
   .file-card small {
     font-size: 11px;
+  }
+}
+@media (max-height: 640px) {
+  .puzzle-page {
+    padding-block: 10px;
+  }
+  .puzzle-page h2 {
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+  .puzzle-page .prototype {
+    padding-block: 6px;
+    margin-block: 8px;
+  }
+  .puzzle-page .question form {
+    margin-block: 10px 4px;
   }
 }

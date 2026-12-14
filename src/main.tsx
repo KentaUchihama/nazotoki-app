@@ -5,7 +5,6 @@ import {
   BookOpen,
   Check,
   ChevronRight,
-  ChevronsDown,
   Clock3,
   Files,
   Home,
@@ -40,10 +39,11 @@ import { Destination, FileCard, Guide, LineView, Paper, Question, Sheet } from '
 import '@fontsource/shippori-mincho/800.css'
 import './style.css'
 
-type Tab = 'chat' | 'book' | 'files'
+type Tab = 'chat' | 'puzzle' | 'book' | 'files'
 type Panel = 'guide' | 'settings' | 'reset' | 'destination' | { doc: Doc } | { puzzle: Puzzle }
 const tabs = [
   ['chat', '通信', MessageCircle],
+  ['puzzle', '謎解き', Search],
   ['book', '調査手帳', NotebookPen],
   ['files', '資料', Files],
 ] as const
@@ -71,27 +71,27 @@ function App() {
   const [playing, play] = useState(false)
   const [tab, select] = useState<Tab>('chat')
   const [panel, open] = useState<Panel | null>(null)
-  const [instant, setInstant] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [archive, setArchive] = useState<number | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
-  const batchStart = useRef<number | null>(null)
   const scene = state && current(state)
   const waiting = state && !ready(state)
-  const active = playing && tab === 'chat' && !panel
+  const active = playing && tab === 'chat' && archive === null && !panel
   const close = () => open(null)
-  const home = () => {
+  function navigate(next: Tab, chapter: number | null = null) {
     follow.current = true
-    batchStart.current = null
+    setArchive(chapter)
+    select(next)
+  }
+  const home = () => {
     close()
     play(false)
-    select('chat')
+    navigate('chat')
   }
   const showDoc = (doc: Doc) => open({ doc })
-  const review = (puzzle: Puzzle) => open({ puzzle })
-  function all() {
-    if (!state || !waiting) return
-    batchStart.current = scroll.current?.querySelector('.timeline')?.children.length ?? null
-    setState(reveal(state, true))
+  function review(puzzle: Puzzle) {
+    if (state?.results[puzzle.id]) open({ puzzle })
+    else navigate('puzzle')
   }
 
   useEffect(() => {
@@ -108,48 +108,32 @@ function App() {
     if (!active || !waiting || !scene || !state) return
     const line = scene.messages[state.shown - 1]
     const delay = 'text' in line ? Math.min(3300, 550 + line.text.length * 48) : 1100
-    const timer = setTimeout(
-      () => {
-        if (instant) {
-          const count = scroll.current?.querySelector('.timeline')?.children.length
-          batchStart.current = count ? count - state.shown : null
-        }
-        setState((prev) => prev && reveal(prev, instant))
-      },
-      instant ? 0 : delay,
-    )
+    const timer = setTimeout(() => setState((prev) => prev && reveal(prev)), delay)
     return () => clearTimeout(timer)
-  }, [active, waiting, scene, state, instant])
+  }, [active, waiting, scene, state])
 
   useLayoutEffect(() => {
     const feed = scroll.current
     if (!feed || !playing) return
-    if (tab !== 'chat') {
-      follow.current = true
+    if (tab !== 'chat' || archive !== null) {
       feed.scrollTop = 0
       return
     }
     if (!follow.current) return
-    const items = feed.querySelector<HTMLElement>('.timeline')?.children
-    const first = batchStart.current !== null && (items?.[batchStart.current] as HTMLElement)
-    batchStart.current = null
-    // Keep the start of a long, newly revealed passage visible on small screens.
-    feed.scrollTop = first ? first.offsetTop - 15 : feed.scrollHeight
+    feed.scrollTop = feed.scrollHeight
     if (scene?.action.type === 'ending') {
       const direction = feed.querySelector<HTMLElement>('.narration:last-of-type')
       if (direction) feed.scrollTop = Math.min(feed.scrollTop, direction.offsetTop - 12)
     }
-  }, [tab, playing, state?.currentEventId, state?.shown])
+  }, [tab, archive, playing, state?.currentEventId, state?.shown])
 
   function submit(command: Command) {
     if (!state) return false
     const next = advance(state, command)
     if (next === state) return false
-    follow.current = true
-    batchStart.current = null
     setState(next)
     close()
-    select('chat')
+    navigate('chat')
     return true
   }
   function reset() {
@@ -232,17 +216,25 @@ function App() {
   }
 
   function game(state: State) {
-    const { lines, docs, puzzles, locations } = historyOf(state)
+    const { threads, docs, puzzles, locations } = historyOf(state)
     const { chapter, action: a } = current(state)
-    const [no, name] = chapters[chapter]
+    const displayedChapter = archive ?? chapter
+    const [no, name] = chapters[displayedChapter]
+    const puzzle = !waiting && a.type === 'puzzle' ? a.question : null
     const ending = a.type === 'ending'
     function controls() {
+      if (archive !== null)
+        return (
+          <button className="primary" onClick={() => navigate('chat')}>
+            <MessageCircle />
+            最新の通信に戻る
+          </button>
+        )
       if (waiting)
         return (
-          <button className="catchup" onClick={all}>
-            <ChevronsDown />
-            まとめて表示
-          </button>
+          <div className="receiving" role="status">
+            受信中…
+          </div>
         )
       switch (a.type) {
         case 'read':
@@ -274,9 +266,9 @@ function App() {
           )
         case 'puzzle':
           return (
-            <button className="primary" onClick={() => review(a.question)}>
+            <button className="primary" onClick={() => navigate('puzzle')}>
               <Search />
-              {a.question.id}　謎を解く
+              {a.question.id}　謎解きへ
               <ChevronRight />
             </button>
           )
@@ -297,13 +289,16 @@ function App() {
       }
     }
     return (
-      <main className={'game ' + (instant ? 'instant' : '')}>
+      <main className="game">
         <header className="top">
           <button className="icon" aria-label="タイトルへ戻る" onClick={home}>
             <Home size={21} />
           </button>
           <div>
-            <small>{no}</small>
+            <small>
+              {archive !== null ? '通信履歴　' : ''}
+              {no}
+            </small>
             <h1>{name}</h1>
           </div>
           {settings}
@@ -317,16 +312,39 @@ function App() {
             if (tab === 'chat') follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
           }}
         >
-          {tab === 'chat' ? (
-            <div
-              className="timeline"
-              role="log"
-              aria-label="通信履歴"
-              onClick={(e) => {
-                if (waiting && !(e.target as HTMLElement).closest('button')) all()
-              }}
-            >
-              {lines.map((line, i) => (
+          {/* Keep the answer field mounted while checking the correspondence or files. */}
+          <section className="puzzle-page" hidden={tab !== 'puzzle'} aria-label="謎解き">
+            <h2>
+              <Search size={22} />
+              謎解き
+            </h2>
+            {puzzle ? (
+              <Question
+                key={puzzle.id}
+                p={puzzle}
+                state={state}
+                getHint={() => setState(hint(state))}
+                submit={submit}
+              />
+            ) : (
+              <div className="paper puzzle-empty">
+                {ending ? <Check size={32} /> : <Mail size={32} />}
+                <h3>{ending ? 'すべての調査が終わりました' : '現在、解く謎はありません'}</h3>
+                <p>
+                  {ending
+                    ? '調査手帳でこれまでの謎を読み返せます。'
+                    : '通信を進めると、ここに謎が届きます。'}
+                </p>
+                <button className="primary" onClick={() => navigate(ending ? 'book' : 'chat')}>
+                  {ending ? '調査手帳を開く' : '通信に戻る'}
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
+          </section>
+          {tab === 'puzzle' ? null : tab === 'chat' ? (
+            <div key={displayedChapter} className="timeline" role="log" aria-label={no + 'の通信履歴'}>
+              {threads[displayedChapter].map((line, i) => (
                 <LineView
                   key={i}
                   line={line}
@@ -335,7 +353,7 @@ function App() {
                   review={review}
                 />
               ))}
-              {ending && (
+              {ending && displayedChapter === chapter && (
                 <div className="fin">
                   <Wings />
                   <h2>
@@ -368,28 +386,15 @@ function App() {
                   {places[locations.at(-1)!][1]}
                 </p>
               )}
-              <button className="book-row" onClick={() => select('files')}>
+              <button className="book-row" onClick={() => navigate('files')}>
                 <Files />
                 取得資料　{docs.length} 件<ChevronRight />
               </button>
               <h3>通信履歴</h3>
               {chapters.slice(0, chapter + 1).map(([num, title], i) => (
-                <button
-                  key={num}
-                  className="book-row"
-                  onClick={() => {
-                    follow.current = true
-                    batchStart.current = null
-                    select('chat')
-                    requestAnimationFrame(() => {
-                      const feed = scroll.current
-                      if (feed)
-                        feed.scrollTop =
-                          feed.querySelectorAll<HTMLElement>('.heading')[i]?.offsetTop ?? 0
-                    })
-                  }}
-                >
+                <button key={num} className="book-row" onClick={() => navigate('chat', i)}>
                   {num}　{title}
+                  {chapter === i && <small>現在</small>}
                   <ChevronRight />
                 </button>
               ))}
@@ -419,14 +424,14 @@ function App() {
               key={key}
               aria-current={tab === key ? 'page' : undefined}
               onClick={() => {
-                if (tab === 'chat' && key === tab && scroll.current)
+                if (key === 'chat' && key === tab && scroll.current)
                   scroll.current.scrollTop = scroll.current.scrollHeight
-                follow.current = true
-                batchStart.current = null
-                select(key)
+                navigate(key)
               }}
             >
-              <Icon size={21} />
+              <span className={key === 'puzzle' && puzzle && tab !== 'puzzle' ? 'available' : ''}>
+                <Icon size={21} />
+              </span>
               {label}
             </button>
           ))}
@@ -450,10 +455,6 @@ function App() {
             <BookOpen />
             遊び方
             <ChevronRight />
-          </button>
-          <button role="switch" aria-checked={instant} onClick={() => setInstant(!instant)}>
-            <ChevronsDown />
-            会話を一括表示<span>{instant ? 'オン' : 'オフ'}</span>
           </button>
           {playing && (
             <button onClick={home}>

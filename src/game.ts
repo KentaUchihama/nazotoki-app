@@ -19,9 +19,9 @@ export function current(state: State) {
 export function ready(state: State) {
   return state.shown === current(state).messages.length
 }
-export function reveal(state: State, all = false): State {
+export function reveal(state: State): State {
   const length = current(state).messages.length
-  return { ...state, shown: all ? length : Math.min(state.shown + 1, length) }
+  return { ...state, shown: Math.min(state.shown + 1, length) }
 }
 export const keyword = (p: Puzzle) => p.answer ?? p.prototypeAnswer!
 export function isCorrect(p: Puzzle, input: string) {
@@ -63,14 +63,14 @@ export type Line =
 
 // Rebuild all unlocks from a single cursor. No extra side effects on reload.
 export function historyOf(state: State) {
-  const lines: Line[] = []
+  const threads: Line[][] = []
   const docs = new Set<Doc>()
   const puzzles: Puzzle[] = []
   const locations: Place[] = []
   let version: Doc | undefined
-  for (const [i, scene] of scenes.entries()) {
+  for (const scene of scenes) {
     const live = state.currentEventId === scene.id
-    if (scene.chapter !== scenes[i - 1]?.chapter) lines.push({ type: 'chapter', chapter: scene.chapter })
+    const lines = (threads[scene.chapter] ??= [{ type: 'chapter', chapter: scene.chapter }])
     for (const m of scene.messages.slice(0, live ? state.shown : undefined)) {
       lines.push(m)
       if ('doc' in m) {
@@ -88,7 +88,7 @@ export function historyOf(state: State) {
     if (a.type === 'puzzle')
       lines.push({ type: 'result', puzzle: a.question, result: state.results[a.question.id] })
   }
-  return { lines, docs: [...docs], puzzles, locations, version }
+  return { threads, docs: [...docs], puzzles, locations, version }
 }
 function record(v: unknown) {
   return !!v && typeof v === 'object' && !Array.isArray(v)
