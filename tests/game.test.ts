@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  advance,
+  current,
+  hint,
+  historyOf,
+  isCorrect,
+  keyword,
+  ready,
+  restore,
+  reveal,
+  start,
+  type State,
+} from '../src/game.ts'
+import { documents, places, type Doc } from '../src/materials.ts'
+import { scenes } from '../src/story.ts'
+
+function finish(s: State, skip = false) {
+  const state = reveal(s, true)
+  const a = current(state).action
+  if (a.type === 'puzzle')
+    return advance(state, skip ? { type: 'skip' } : { type: 'answer', text: keyword(a.question) })
+  if (a.type === 'ending') return state
+  return advance(state, a)
+}
+function until(id: string) {
+  let state = start()
+  for (let i = 0; i < scenes.length; i++) {
+    if (state.currentEventId === id) return state
+    state = finish(state)
+  }
+  throw Error(id)
+}
+test('stable scene IDs, one final action, full prototype sequence', () => {
+  assert.equal(new Set(scenes.map((s) => s.id)).size, scenes.length)
+  assert.equal(scenes.filter((s) => s.action.type === 'ending').length, 1)
+  assert.equal(scenes.at(-1)?.action.type, 'ending')
+  const questions = scenes.flatMap((s) => (s.action.type === 'puzzle' ? [s.action.question] : []))
+  assert.equal(questions.length, 15)
+  questions.forEach((p, i) => {
+    const num = (i + 1).toString().padStart(2, '0')
+    assert.equal(p.id, 'Q' + num)
+    assert.equal(p.answer, i < 14 ? null : 'かわらぬおもい')
+    assert.equal(p.prototypeAnswer, i < 14 ? 'test' + num : null)
+    assert.ok(!isCorrect(p, ''))
+  })
+  assert.ok(isCorrect(questions[0], ' ＴＥＳＴ０１ '))
+  assert.ok(isCorrect(questions[14], 'カワラヌオモイ'))
+})
+test('only shown materials and ready locations are available', () => {
+  let state = start()
+  assert.equal(advance(state, { type: 'read' }), state)
+  assert.deepEqual(historyOf(state).docs, [])
+  state = reveal(state)
+  assert.deepEqual(historyOf(state).docs, [])
+  state = reveal(state)
+  assert.deepEqual(historyOf(state).docs, ['first'])
+  assert.deepEqual(historyOf(state).locations, [])
+  assert.equal(advance(state, { type: 'skip' }), state)
+  const road = until('to-station')
+  assert.deepEqual(historyOf(road).locations, [])
+  assert.deepEqual(historyOf(reveal(road, true)).locations, ['station'])
+  const q1 = until('station')
+  assert.equal(advance(q1, { type: 'answer', text: 'test02' }), q1)
+  assert.equal(advance(q1, { type: 'next' }), q1)
+  assert.deepEqual(historyOf(q1).locations, ['station'])
+  assert.deepEqual(
+    historyOf(q1).puzzles.map((p) => p.id),
+    ['Q01'],
+  )
+})
+test('hint state, skips and answers are independent and durable', () => {
+  const state = hint(hint(hint(until('station'))))
+  assert.equal(state.hints.Q01, 2)
+  const saved = restore(JSON.stringify(state))
+  assert.deepEqual(saved, state)
+  assert.equal(finish(saved, true).results.Q01, 'skipped')
+  assert.equal(finish(saved).results.Q01, 'solved')
+  assert.notDeepEqual(finish(saved), finish(saved, true))
+})
+for (const skip of [false, true])
+  test(skip ? 'all skips through ending' : 'all keywords through ending', () => {
+    let state = start()
+    const seen: Doc[] = []
+    let lastChapter = -1
+    for (const scene of scenes) {
+      assert.equal(scene.id, state.currentEventId)
+      assert.ok(scene.chapter === lastChapter || scene.chapter === lastChapter + 1)
+      lastChapter = scene.chapter
+      for (const [i, line] of scene.messages.entries()) {
+        if (i) state = reveal(state)
+        if ('doc' in line) seen.push(line.doc)
+        const saved = restore(JSON.stringify(state))
+        assert.deepEqual(historyOf(saved), historyOf(state))
+        assert.deepEqual(historyOf(state).docs, seen)
+        state = saved
+      }
+      assert.ok(ready(state))
+      if (scene.action.type === 'puzzle') {
+        const { question } = scene.action
+        assert.equal(historyOf(state).locations.at(-1), question.place)
+        assert.equal(state.results[question.id], undefined)
+        assert.equal(advance(state, { type: 'answer', text: 'wrong' }), state)
+        assert.ok(!seen.includes('last'))
+      }
+      state = finish(state, skip)
+    }
+    assert.equal(current(state).action.type, 'ending')
+    assert.equal(Object.keys(state.results).length, 15)
+    assert.ok(Object.values(state.results).every((r) => r === (skip ? 'skipped' : 'solved')))
+    assert.deepEqual(historyOf(state).locations, Object.keys(places))
+    assert.deepEqual(seen, Object.keys(documents))
+    assert.equal(advance(state, { type: 'skip' }), state)
+  })
+test('story gates, historical versions and archival letter', () => {
+  const at = (id: string) => historyOf(reveal(until(id), true))
+  assert.equal(at('before').version, 'old')
+  assert.equal(at('rewrite').version, 'changed')
+  assert.deepEqual(at('rewrite').docs.slice(-2), ['old', 'changed'])
+  assert.equal(at('free').puzzles.length, 9)
+  assert.equal(current(until('free')).chapter, 3)
+  assert.ok(!at('free').docs.includes('signed'))
+  assert.equal(current(until('signature')).chapter, 4)
+  assert.ok(at('signature').docs.includes('signed'))
+  assert.equal(current(until('decision')).chapter, 5)
+  assert.ok(!at('decision').docs.includes('restored'))
+  assert.equal(at('goodbye').version, 'restored')
+  assert.ok(!at('goodbye').docs.includes('last'))
+  assert.equal(at('archive').docs.at(-1), 'last')
+  assert.equal(at('end').puzzles.length, 15)
+})
+test('reject damaged, obsolete or inconsistent saves', () => {
+  for (const raw of ['null', '{', '{}']) assert.throws(() => restore(raw))
+  for (const patch of [
+    { schemaVersion: 0 },
+    { currentEventId: '???' },
+    { shown: 0 },
+    { shown: 4 },
+    { results: { Q01: 'solved' } },
+    { hints: { Q15: 1 } },
+    { currentEventId: 'end' },
+  ]) {
+    assert.throws(() => restore(JSON.stringify({ ...start(), ...patch })))
+  }
+})

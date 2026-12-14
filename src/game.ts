@@ -1,0 +1,122 @@
+import { scenes, type Message, type Puzzle } from './story.ts'
+import type { Doc, Place } from './materials.ts'
+
+export const saveKey = 'yokohama-1913:v2'
+type Result = 'solved' | 'skipped'
+export type State = {
+  schemaVersion: 2
+  currentEventId: string
+  shown: number
+  results: Record<string, Result>
+  hints: Record<string, number>
+}
+export function start(): State {
+  return { schemaVersion: 2, currentEventId: scenes[0].id, shown: 1, results: {}, hints: {} }
+}
+export function current(state: State) {
+  return scenes.find((s) => s.id === state.currentEventId)!
+}
+export function ready(state: State) {
+  return state.shown === current(state).messages.length
+}
+export function reveal(state: State, all = false): State {
+  const length = current(state).messages.length
+  return { ...state, shown: all ? length : Math.min(state.shown + 1, length) }
+}
+export const keyword = (p: Puzzle) => p.answer ?? p.prototypeAnswer!
+export function isCorrect(p: Puzzle, input: string) {
+  const normal = input
+    .normalize('NFKC')
+    .replace(/\s/g, '')
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96))
+  return normal === keyword(p)
+}
+export function hint(state: State): State {
+  const a = current(state).action
+  if (!ready(state) || a.type !== 'puzzle') return state
+  const p = a.question
+  const level = Math.min(p.hints.length, (state.hints[p.id] || 0) + 1)
+  return { ...state, hints: { ...state.hints, [p.id]: level } }
+}
+export type Command =
+  { type: 'answer'; text: string } | { type: 'skip' | 'arrive' | 'reply' | 'next' | 'read' }
+export function advance(state: State, cmd: Command): State {
+  const scene = current(state)
+  const a = scene.action
+  if (!ready(state) || a.type === 'ending') return state
+  let results = state.results
+  if (a.type === 'puzzle') {
+    const skipped = cmd.type === 'skip'
+    if (!skipped && (cmd.type !== 'answer' || !isCorrect(a.question, cmd.text))) return state
+    results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
+  } else if (cmd.type !== a.type) return state
+  const next = scenes[scenes.indexOf(scene) + 1]
+  return { ...state, results, currentEventId: next.id, shown: 1 }
+}
+
+export type Line =
+  | Message
+  | { type: 'chapter'; chapter: number }
+  | { type: 'result'; puzzle: Puzzle; result: Result }
+  | { type: 'visit'; place: Place }
+
+// Rebuild all unlocks from a single cursor. No extra side effects on reload.
+export function historyOf(state: State) {
+  const lines: Line[] = []
+  const docs = new Set<Doc>()
+  const puzzles: Puzzle[] = []
+  const locations: Place[] = []
+  let version: Doc | undefined
+  for (const [i, scene] of scenes.entries()) {
+    const live = state.currentEventId === scene.id
+    if (scene.chapter !== scenes[i - 1]?.chapter) lines.push({ type: 'chapter', chapter: scene.chapter })
+    for (const m of scene.messages.slice(0, live ? state.shown : undefined)) {
+      lines.push(m)
+      if ('doc' in m) {
+        docs.add(m.doc)
+        if (m.type === 'historyChange' || m.doc === 'old') version = m.doc
+      }
+    }
+    if (live && !ready(state)) break
+    const a = scene.action
+    if (a.type === 'arrive') locations.push(a.place)
+    if (a.type === 'puzzle') puzzles.push(a.question)
+    if (live) break
+    if (a.type === 'reply') lines.push({ type: 'message', speaker: 'me', text: a.text })
+    if (a.type === 'arrive') lines.push({ type: 'visit', place: a.place })
+    if (a.type === 'puzzle')
+      lines.push({ type: 'result', puzzle: a.question, result: state.results[a.question.id] })
+  }
+  return { lines, docs: [...docs], puzzles, locations, version }
+}
+function record(v: unknown) {
+  return !!v && typeof v === 'object' && !Array.isArray(v)
+}
+export function restore(raw: string): State {
+  const state: State = JSON.parse(raw)
+  const scene = current(state)
+  if (
+    state.schemaVersion !== 2 ||
+    !scene ||
+    !Number.isInteger(state.shown) ||
+    state.shown < 1 ||
+    state.shown > scene.messages.length ||
+    !record(state.results) ||
+    !record(state.hints)
+  )
+    throw Error('Invalid save')
+  const { puzzles } = historyOf(state)
+  const done = puzzles.filter((p) => scene.action.type !== 'puzzle' || scene.action.question.id !== p.id)
+  if (
+    Object.keys(state.results).length !== done.length ||
+    done.some((p) => !['skipped', 'solved'].includes(state.results[p.id])) ||
+    Object.entries(state.hints).some(
+      ([id, level]) =>
+        !Number.isInteger(level) ||
+        !puzzles.some((p) => p.id === id && level > 0 && level <= p.hints.length),
+    )
+  )
+    throw Error('Invalid progress')
+  return state
+}

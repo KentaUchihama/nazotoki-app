@@ -1,0 +1,346 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  Anchor,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  FileText,
+  History,
+  Landmark,
+  Lightbulb,
+  Mail,
+  Map as MapIcon,
+  MapPin,
+  Newspaper,
+  Ship,
+  SkipForward,
+  TrainFront,
+  X,
+} from 'lucide-react'
+import { keyword, type State, type Command, type Line } from './game.ts'
+import { chapters, type Puzzle } from './story.ts'
+import { material, people, places, type Doc, type Place } from './materials.ts'
+import { Postmark } from './Ornament.tsx'
+
+export function Sheet({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      <div className="sheet">
+        <header>
+          <h2>{title}</h2>
+          <button className="icon" aria-label="閉じる" onClick={close}>
+            <X />
+          </button>
+        </header>
+        <div className="inside">{children}</div>
+      </div>
+    </dialog>
+  )
+}
+
+export function Face({ who }: { who: keyof typeof people }) {
+  return <span aria-hidden="true" className={'face ' + who} />
+}
+
+const icons = { letter: Mail, press: Newspaper, record: FileText, map: MapIcon }
+export function FileCard({
+  id,
+  open,
+  changed = false,
+}: {
+  id: Doc
+  open: (id: Doc) => void
+  changed?: boolean
+}) {
+  const d = material(id)
+  const Icon = icons[d.style]
+  return (
+    <button className={'file-card ' + (changed ? 'rewrite' : '')} onClick={() => open(id)}>
+      <span className="file-icon">
+        <Icon />
+      </span>
+      <span>
+        <small>{d.version ?? d.label}</small>
+        <strong>{d.title}</strong>
+      </span>
+      <ChevronRight size={18} />
+    </button>
+  )
+}
+
+export function Paper({ id, done }: { id: Doc; done?: () => void }) {
+  const d = material(id)
+  return (
+    <>
+      <article className={'paper ' + d.style}>
+        {d.style === 'letter' && <Postmark />}
+        <small>{d.label}</small>
+        <h2>{d.title}</h2>
+        {d.version && <b className="stamp">{d.version}</b>}
+        {d.from && (
+          <div className="by">
+            <Face who={d.from} />
+            {people[d.from]}
+          </div>
+        )}
+        {d.style === 'map' && (
+          <div className="map">
+            <span>
+              <Landmark />
+              船渠
+            </span>
+            <i />
+            <span>
+              <TrainFront />
+              鉄橋
+            </span>
+            <i />
+            <span>
+              <Ship />
+              新港埠頭
+            </span>
+          </div>
+        )}
+        <div className="body">{d.body}</div>
+        <footer>物語内の架空資料</footer>
+      </article>
+      {done && (
+        <button className="primary" onClick={done}>
+          {id === 'last' ? '手紙を閉じる' : '読んで先へ進む'}
+          <ArrowRight />
+        </button>
+      )}
+    </>
+  )
+}
+
+export function LineView({
+  line,
+  open,
+  review,
+  initial,
+}: {
+  initial?: boolean
+  line: Line
+  open: (doc: Doc) => void
+  review: (p: Puzzle) => void
+}) {
+  switch (line.type) {
+    case 'chapter': {
+      const [no, name, date] = chapters[line.chapter]
+      return (
+        <div className="heading">
+          <small>大正二年{date}</small>
+          <h2>
+            {no}　{name}
+          </h2>
+          <div className="orn">✦</div>
+        </div>
+      )
+    }
+    case 'narration':
+      return <p className="narration">{line.text}</p>
+    case 'message':
+      return (
+        <div className={'row ' + (line.speaker === 'me' ? 'mine' : '')}>
+          {line.speaker !== 'me' && <Face who={line.speaker} />}
+          <div>
+            <strong>{people[line.speaker]}</strong>
+            <p>{line.text}</p>
+          </div>
+        </div>
+      )
+    case 'historyChange':
+    case 'document':
+      if (initial && line.doc === 'first')
+        return (
+          <button className="envelope" aria-label="航太郎からの手紙" onClick={() => open('first')}>
+            <div className="fold" />
+            <Postmark />
+            <span className="wax">
+              <Anchor size={26} />
+            </span>
+            <strong>三崎 航太郎</strong>
+          </button>
+        )
+      return <FileCard id={line.doc} changed={line.type === 'historyChange'} open={open} />
+    case 'visit':
+      return (
+        <p className="visited">
+          <MapPin size={15} />
+          {places[line.place][1]} に到着
+        </p>
+      )
+    case 'result':
+      return (
+        <button className="result" onClick={() => review(line.puzzle)}>
+          {line.result === 'solved' ? <Check /> : <SkipForward />}
+          {line.puzzle.id}　{line.result === 'solved' ? '正解' : 'スキップ'}
+          <ChevronRight />
+        </button>
+      )
+  }
+}
+
+export function Destination({ place, arrive }: { place: Place; arrive: () => void }) {
+  const [area, spot, guide] = places[place]
+  return (
+    <>
+      <article className="paper ticket">
+        <MapPin size={32} />
+        <small>{area}</small>
+        <h2>{spot}</h2>
+        <p>{guide}</p>
+      </article>
+      <p className="note">
+        試作版では現地にいなくても進めます。移動中は画面を閉じ、安全な場所で操作してください。
+      </p>
+      <button className="primary" onClick={arrive}>
+        <Check />
+        到着しました
+      </button>
+    </>
+  )
+}
+
+export function Question({
+  p,
+  state,
+  getHint,
+  submit,
+}: {
+  p: Puzzle
+  state: State
+  getHint: () => void
+  submit: (command: Command) => boolean
+}) {
+  const [answer, setAnswer] = useState('')
+  const [error, setError] = useState(false)
+  const [show, setShow] = useState(false)
+  const result = state.results[p.id]
+  const count = state.hints[p.id] || 0
+  return (
+    <div className="question">
+      <article className="paper brief">
+        <small>
+          {p.id}　／　{places[p.place][1]}
+        </small>
+        <h3>{p.prompt}</h3>
+        <div className="prototype">
+          <strong>仮問題・進行テスト用</strong>
+          <br />
+          操作案　{p.gimmick}
+        </div>
+        {result ? (
+          <strong>{result === 'skipped' ? 'スキップ済み' : '正解　' + keyword(p)}</strong>
+        ) : p.prototypeAnswer || show ? (
+          <div>
+            テスト用キーワード　<b className="code">{keyword(p)}</b>
+          </div>
+        ) : (
+          <button className="link" onClick={() => setShow(true)}>
+            試作用に最終解答を表示
+          </button>
+        )}
+      </article>
+      {!result && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            setError(!submit({ type: 'answer', text: answer }))
+          }}
+        >
+          <label htmlFor="answer">キーワード</label>
+          <div className="input">
+            <input
+              id="answer"
+              autoComplete="off"
+              autoCapitalize="none"
+              placeholder="ここに入力"
+              value={answer}
+              onChange={(e) => {
+                setAnswer(e.target.value)
+                setError(false)
+              }}
+            />
+            <button className="primary" disabled={!answer.trim()}>
+              回答する
+            </button>
+          </div>
+          {error && <p role="alert">答えが違うようです。もう一度試してみよう。</p>}
+        </form>
+      )}
+      {p.hints.slice(0, count).map((h, i) => (
+        <p key={h} className="hint">
+          ヒント {i + 1}　{h}
+        </p>
+      ))}
+      {!result && (
+        <div className="tools">
+          {count < p.hints.length && (
+            <button onClick={getHint}>
+              <Lightbulb />
+              {count ? '次のヒント' : 'ヒント'}
+            </button>
+          )}
+          <button onClick={() => submit({ type: 'skip' })}>
+            <SkipForward />
+            試作スキップ
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Guide() {
+  return (
+    <div className="guide">
+      <h3>
+        <Mail /> 百年前の記者と、事件を追う
+      </h3>
+      <p>
+        一通の手紙を開くと、横浜を舞台にした調査が始まります。通信をタップすると、続きがまとめて表示されます。画面下のボタンで返事を送りましょう。
+      </p>
+      <h3>
+        <MapPin /> 街を歩くときは
+      </h3>
+      <p>
+        出発点は桜木町駅です。目的地の案内を確認したら、安全な場所で立ち止まって操作してください。通行規制や現地の案内を優先してください。
+      </p>
+      <h3>
+        <History /> 体験版の進め方
+      </h3>
+      <p>
+        全15問の操作は試作中です。表示された仮解答を入力するか、スキップしてください。現地にいなくても最後まで遊べます。GPSは使いません。
+      </p>
+      <p>
+        手帳で過去の問題と通信を、資料で受け取った手紙や記録を見返せます。同じ端末・ブラウザに進行が自動保存されます。
+      </p>
+      <p className="note">
+        本作は史実を背景にしたフィクションです。人物・事件・資料は架空で、現地の経路と所要時間は検証前です。
+      </p>
+    </div>
+  )
+}

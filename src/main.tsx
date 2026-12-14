@@ -1,0 +1,524 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronRight,
+  ChevronsDown,
+  Clock3,
+  Files,
+  Home,
+  Mail,
+  MailOpen,
+  MapPin,
+  MessageCircle,
+  NotebookPen,
+  RotateCcw,
+  Search,
+  Send,
+  Settings,
+  UsersRound,
+} from 'lucide-react'
+import { chapters, type Puzzle } from './story.ts'
+import { places, type Doc } from './materials.ts'
+import {
+  advance,
+  current,
+  hint,
+  historyOf,
+  ready,
+  restore,
+  reveal,
+  saveKey,
+  start,
+  type Command,
+  type State,
+} from './game.ts'
+import { Wings } from './Ornament.tsx'
+import { Destination, FileCard, Guide, LineView, Paper, Question, Sheet } from './Cards.tsx'
+import '@fontsource/shippori-mincho/800.css'
+import './style.css'
+
+type Tab = 'chat' | 'book' | 'files'
+type Panel = 'guide' | 'settings' | 'reset' | 'destination' | { doc: Doc } | { puzzle: Puzzle }
+const tabs = [
+  ['chat', '通信', MessageCircle],
+  ['book', '調査手帳', NotebookPen],
+  ['files', '資料', Files],
+] as const
+
+function readSave(): { state: State | null; warning: string } {
+  try {
+    const raw = localStorage.getItem(saveKey)
+    if (raw) {
+      try {
+        return { state: restore(raw), warning: '' }
+      } catch {
+        return { state: null, warning: '保存記録が読み取れません。新しく始めると上書きされます。' }
+      }
+    }
+    return { state: null, warning: '' }
+  } catch {
+    return { state: null, warning: '端末の保存記録にアクセスできません。' }
+  }
+}
+
+function App() {
+  const [initial] = useState(readSave)
+  const [state, setState] = useState(initial.state)
+  const [warning, warn] = useState(initial.warning)
+  const [playing, play] = useState(false)
+  const [tab, select] = useState<Tab>('chat')
+  const [panel, open] = useState<Panel | null>(null)
+  const [instant, setInstant] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const scroll = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  const batchStart = useRef<number | null>(null)
+  const scene = state && current(state)
+  const waiting = state && !ready(state)
+  const active = playing && tab === 'chat' && !panel
+  const close = () => open(null)
+  const home = () => {
+    follow.current = true
+    batchStart.current = null
+    close()
+    play(false)
+    select('chat')
+  }
+  const showDoc = (doc: Doc) => open({ doc })
+  const review = (puzzle: Puzzle) => open({ puzzle })
+  function all() {
+    if (!state || !waiting) return
+    batchStart.current = scroll.current?.querySelector('.timeline')?.children.length ?? null
+    setState(reveal(state, true))
+  }
+
+  useEffect(() => {
+    if (!state) return
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(state))
+      warn('')
+    } catch {
+      warn('自動保存できません。このまま遊べますが、再読込で進行が失われる場合があります。')
+    }
+  }, [state])
+
+  useEffect(() => {
+    if (!active || !waiting || !scene || !state) return
+    const line = scene.messages[state.shown - 1]
+    const delay = 'text' in line ? Math.min(3300, 550 + line.text.length * 48) : 1100
+    const timer = setTimeout(
+      () => {
+        if (instant) {
+          const count = scroll.current?.querySelector('.timeline')?.children.length
+          batchStart.current = count ? count - state.shown : null
+        }
+        setState((prev) => prev && reveal(prev, instant))
+      },
+      instant ? 0 : delay,
+    )
+    return () => clearTimeout(timer)
+  }, [active, waiting, scene, state, instant])
+
+  useLayoutEffect(() => {
+    const feed = scroll.current
+    if (!feed || !playing) return
+    if (tab !== 'chat') {
+      follow.current = true
+      feed.scrollTop = 0
+      return
+    }
+    if (!follow.current) return
+    const items = feed.querySelector<HTMLElement>('.timeline')?.children
+    const first = batchStart.current !== null && (items?.[batchStart.current] as HTMLElement)
+    batchStart.current = null
+    // Keep the start of a long, newly revealed passage visible on small screens.
+    feed.scrollTop = first ? first.offsetTop - 15 : feed.scrollHeight
+    if (scene?.action.type === 'ending') {
+      const direction = feed.querySelector<HTMLElement>('.narration:last-of-type')
+      if (direction) feed.scrollTop = Math.min(feed.scrollTop, direction.offsetTop - 12)
+    }
+  }, [tab, playing, state?.currentEventId, state?.shown])
+
+  function submit(command: Command) {
+    if (!state) return false
+    const next = advance(state, command)
+    if (next === state) return false
+    follow.current = true
+    batchStart.current = null
+    setState(next)
+    close()
+    select('chat')
+    return true
+  }
+  function reset() {
+    try {
+      localStorage.removeItem(saveKey)
+      warn('')
+    } catch {
+      warn('端末の記録を削除できませんでした。ブラウザの保存設定を確認してください。')
+      close()
+      return
+    }
+    setState(null)
+    home()
+  }
+  const notice = warning && (
+    <div className="warning" role="alert">
+      {warning}
+    </div>
+  )
+  const settings = (
+    <button aria-label="設定" className="icon" onClick={() => open('settings')}>
+      <Settings size={21} />
+    </button>
+  )
+
+  function title() {
+    return (
+      <main className="title">
+        <header>
+          <div className="edition">
+            試作版 <span>Ver. 0.2</span>
+          </div>
+          <div className="utilities">
+            <button onClick={() => open('guide')}>
+              <BookOpen size={18} />
+              遊び方
+            </button>
+            {settings}
+          </div>
+        </header>
+        <div className="identity">
+          <Wings />
+          <div className="genre">街歩き謎解き</div>
+          <h1>横濱時空通信</h1>
+          <div className="subtitle">
+            <span>1913</span>年からの手紙
+          </div>
+          <div className="launch">
+            <button
+              className="primary start"
+              onClick={() => {
+                if (!state) setState(start())
+                play(true)
+              }}
+            >
+              {state ? <MailOpen /> : <Mail />}
+              {state ? (scene?.action.type === 'ending' ? '記録を読む' : '続きから') : '調査を始める'}
+              <ChevronRight />
+            </button>
+            <div className="meta">
+              {scene ? (
+                <>
+                  {chapters[scene.chapter][0]}　{chapters[scene.chapter][1]}
+                </>
+              ) : (
+                <>
+                  <UsersRound />
+                  1〜4人
+                  <i />
+                  <Clock3 />
+                  約2〜3時間
+                </>
+              )}
+            </div>
+          </div>
+          {notice}
+        </div>
+      </main>
+    )
+  }
+
+  function game(state: State) {
+    const { lines, docs, puzzles, locations } = historyOf(state)
+    const { chapter, action: a } = current(state)
+    const [no, name] = chapters[chapter]
+    const ending = a.type === 'ending'
+    function controls() {
+      if (waiting)
+        return (
+          <button className="catchup" onClick={all}>
+            <ChevronsDown />
+            まとめて表示
+          </button>
+        )
+      switch (a.type) {
+        case 'read':
+          return (
+            <button className="primary" onClick={() => showDoc(a.doc)}>
+              <MailOpen />
+              {a.doc === 'paper'
+                ? '新聞を読む'
+                : a.doc === 'old' || a.doc === 'changed'
+                  ? '台帳を開く'
+                  : '手紙を読む'}
+              <ChevronRight />
+            </button>
+          )
+        case 'reply':
+          return (
+            <button className="reply" onClick={() => submit(a)}>
+              <Send size={19} />
+              <span>{a.text}</span>
+            </button>
+          )
+        case 'arrive':
+          return (
+            <button className="primary" onClick={() => open('destination')}>
+              <MapPin />
+              目的地を確認
+              <ChevronRight />
+            </button>
+          )
+        case 'puzzle':
+          return (
+            <button className="primary" onClick={() => review(a.question)}>
+              <Search />
+              {a.question.id}　謎を解く
+              <ChevronRight />
+            </button>
+          )
+        case 'next':
+          return (
+            <button className="primary" onClick={() => submit(a)}>
+              {a.label}
+              <ArrowRight />
+            </button>
+          )
+        case 'ending':
+          return (
+            <button className="primary" onClick={home}>
+              <Home />
+              タイトルへ戻る
+            </button>
+          )
+      }
+    }
+    return (
+      <main className={'game ' + (instant ? 'instant' : '')}>
+        <header className="top">
+          <button className="icon" aria-label="タイトルへ戻る" onClick={home}>
+            <Home size={21} />
+          </button>
+          <div>
+            <small>{no}</small>
+            <h1>{name}</h1>
+          </div>
+          {settings}
+        </header>
+        {notice}
+        <div
+          className="scroller"
+          ref={scroll}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            if (tab === 'chat') follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
+          }}
+        >
+          {tab === 'chat' ? (
+            <div
+              className="timeline"
+              role="log"
+              aria-label="通信履歴"
+              onClick={(e) => {
+                if (waiting && !(e.target as HTMLElement).closest('button')) all()
+              }}
+            >
+              {lines.map((line, i) => (
+                <LineView
+                  key={i}
+                  line={line}
+                  initial={state.currentEventId === 'letter'}
+                  open={showDoc}
+                  review={review}
+                />
+              ))}
+              {ending && (
+                <div className="fin">
+                  <Wings />
+                  <h2>
+                    変わることで、
+                    <br />
+                    残り続ける街。
+                  </h2>
+                  <small>横濱時空通信　終</small>
+                </div>
+              )}
+            </div>
+          ) : tab === 'files' ? (
+            <div className="collection">
+              <h2>取得資料</h2>
+              {docs.length === 0 && <p>届いた手紙や記録がここに並びます。</p>}
+              {docs
+                .slice()
+                .reverse()
+                .map((id) => (
+                  <FileCard key={id} id={id} open={showDoc} />
+                ))}
+            </div>
+          ) : (
+            <div className="collection">
+              <h2>調査手帳</h2>
+              {locations.length > 0 && (
+                <p className="visited">
+                  <MapPin />
+                  {a.type === 'arrive' && !waiting ? '次の目的地' : '調査地点'}　
+                  {places[locations.at(-1)!][1]}
+                </p>
+              )}
+              <button className="book-row" onClick={() => select('files')}>
+                <Files />
+                取得資料　{docs.length} 件<ChevronRight />
+              </button>
+              <h3>通信履歴</h3>
+              {chapters.slice(0, chapter + 1).map(([num, title], i) => (
+                <button
+                  key={num}
+                  className="book-row"
+                  onClick={() => {
+                    follow.current = true
+                    batchStart.current = null
+                    select('chat')
+                    requestAnimationFrame(() => {
+                      const feed = scroll.current
+                      if (feed)
+                        feed.scrollTop =
+                          feed.querySelectorAll<HTMLElement>('.heading')[i]?.offsetTop ?? 0
+                    })
+                  }}
+                >
+                  {num}　{title}
+                  <ChevronRight />
+                </button>
+              ))}
+              <h3>謎の記録</h3>
+              {!puzzles.length && <p>出会った謎をあとから確認できます。</p>}
+              {puzzles.map((p) => (
+                <button key={p.id} className="book-row" onClick={() => review(p)}>
+                  <b>{p.id}</b>
+                  {places[p.place][1]}
+                  <small>
+                    {state.results[p.id] === 'solved'
+                      ? '正解'
+                      : state.results[p.id]
+                        ? 'スキップ'
+                        : '調査中'}
+                  </small>
+                  <ChevronRight />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {tab === 'chat' && <div className="action">{controls()}</div>}
+        <nav>
+          {tabs.map(([key, label, Icon]) => (
+            <button
+              key={key}
+              aria-current={tab === key ? 'page' : undefined}
+              onClick={() => {
+                if (tab === 'chat' && key === tab && scroll.current)
+                  scroll.current.scrollTop = scroll.current.scrollHeight
+                follow.current = true
+                batchStart.current = null
+                select(key)
+              }}
+            >
+              <Icon size={21} />
+              {label}
+            </button>
+          ))}
+        </nav>
+      </main>
+    )
+  }
+
+  function modal() {
+    if (!panel) return null
+    const a = scene?.action
+    let title, body
+    if (panel === 'guide') {
+      title = '遊び方'
+      body = <Guide />
+    } else if (panel === 'settings') {
+      title = '設定'
+      body = (
+        <div className="settings">
+          <button onClick={() => open('guide')}>
+            <BookOpen />
+            遊び方
+            <ChevronRight />
+          </button>
+          <button role="switch" aria-checked={instant} onClick={() => setInstant(!instant)}>
+            <ChevronsDown />
+            会話を一括表示<span>{instant ? 'オン' : 'オフ'}</span>
+          </button>
+          {playing && (
+            <button onClick={home}>
+              <Home />
+              タイトルへ戻る
+            </button>
+          )}
+          {(state || warning) && (
+            <button className="danger" onClick={() => open('reset')}>
+              <RotateCcw />
+              記録をリセット
+            </button>
+          )}
+          <p className="note">
+            横濱時空通信　試作版 Ver. 0.2
+            <br />
+            進行はこのブラウザに自動保存されます。
+          </p>
+        </div>
+      )
+    } else if (panel === 'reset') {
+      title = '記録のリセット'
+      body = (
+        <>
+          <p>この端末の通信履歴、資料、解答の記録をすべて消してタイトルへ戻ります。元には戻せません。</p>
+          <button className="primary red" onClick={reset}>
+            <Check />
+            記録を消す
+          </button>
+          <button className="link" onClick={close}>
+            キャンセル
+          </button>
+        </>
+      )
+    } else if (panel === 'destination' && a?.type === 'arrive') {
+      title = '次の目的地'
+      body = <Destination place={a.place} arrive={() => submit(a)} />
+    } else if (typeof panel === 'object' && 'doc' in panel) {
+      title = panel.doc === 'last' ? '現代のアーカイブ' : '調査資料'
+      body = (
+        <Paper
+          id={panel.doc}
+          done={a?.type === 'read' && a.doc === panel.doc && !waiting ? () => submit(a) : undefined}
+        />
+      )
+    } else if (typeof panel === 'object' && 'puzzle' in panel && state) {
+      title = '謎の調査'
+      body = (
+        <Question p={panel.puzzle} state={state} getHint={() => setState(hint(state))} submit={submit} />
+      )
+    }
+    return (
+      <Sheet key={title} title={title!} close={close}>
+        {body}
+      </Sheet>
+    )
+  }
+
+  return (
+    <>
+      <div className="backdrop" />
+      {playing && state ? game(state) : title()}
+      {modal()}
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(<App />)
