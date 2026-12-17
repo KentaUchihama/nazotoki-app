@@ -2,8 +2,10 @@ import { useId, useRef, useState, type PointerEvent } from 'react'
 import { RotateCw, RotateCcw, Undo2, Layers2, Scan } from 'lucide-react'
 import {
   centered,
+  constrainToMat,
   fontSize,
   letters,
+  mat,
   outlines,
   paper,
   pieces,
@@ -60,7 +62,7 @@ export function DockDrawing() {
 
 // Each tray slot accommodates all four turns at exactly the same scale as the paper.
 // The order in the tray is unrelated to either completed arrangement.
-const trayTop = 7.55
+const trayTop = mat.bottom
 const trayBottom = 19.1
 const slots = [
   [0, -0.3, 8.45, 5.25, 5.25],
@@ -83,9 +85,9 @@ function trayPose(index: number, turn: number, trayShift: number) {
 // individual pieces. Use committed poses so the viewport stays still during drag.
 function boardFrame(stickers: DockDraft['stickers']) {
   const points = stickers.flatMap((s, i) => (placed(s) ? shape(i, s) : []))
-  const left = Math.min(-0.5, ...points.map(([x]) => x - 0.1))
-  const right = Math.max(13.5, ...points.map(([x]) => x + 0.1))
-  const top = Math.min(-0.5, ...points.map(([, y]) => y - 0.1))
+  const left = Math.min(mat.left, ...points.map(([x]) => x - 0.1))
+  const right = Math.max(mat.right, ...points.map(([x]) => x + 0.1))
+  const top = Math.min(mat.top, ...points.map(([, y]) => y - 0.1))
   const trayShift = Math.max(0, ...points.map(([, y]) => y + 0.1 - trayTop))
   return { trayShift, viewBox: `${left} ${top} ${right - left} ${trayBottom + trayShift - top}` }
 }
@@ -158,19 +160,25 @@ export function DockPuzzle({ draft, onChange }: Props) {
     const matrix = event.currentTarget.getScreenCTM()!.inverse()
     const delta = new DOMPoint(dx, dy, 0, 0).matrixTransform(matrix)
     const free: Placement = { turn: origin.turn, at: [origin.at[0] + delta.x, origin.at[1] + delta.y] }
-    const candidate = snap(phase, stickers, index, free)
+    const drop = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix)
+    const frame = event.currentTarget.getBoundingClientRect()
+    const overMat =
+      drop.y < trayTop + trayShift &&
+      event.clientY >= frame.top &&
+      event.clientX >= frame.left &&
+      event.clientX <= frame.right
+    const candidate = overMat ? snap(phase, stickers, index, constrainToMat(index, free)) : null
     if (!released) {
       move({ index, free, candidate })
       return
     }
-    const drop = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix)
     cancel()
     settle(index)
     if (
       drop.y >= trayTop + trayShift &&
       drop.y <= trayBottom + trayShift &&
-      drop.x >= -0.5 &&
-      drop.x <= 13.5
+      drop.x >= mat.left &&
+      drop.x <= mat.right
     ) {
       onChange?.(replaceSticker(draft, index, { turn: origin.turn, at: null }))
     } else if (candidate) onChange?.(replaceSticker(draft, index, candidate))
@@ -196,7 +204,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
     <div className="dock-work">
       {onChange && (
         <div className="dock-guide">
-          <p>シールを指で動かし、タップで選択。置き場でも回転できます。</p>
+          <p>指で動かし、タップで選択。緑の部分にも、ほかのシールの上にも貼れます。</p>
           <button
             type="button"
             onClick={() => svg.current?.parentElement?.scrollIntoView({ block: 'center' })}
@@ -227,7 +235,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
           </defs>
           <PaperArt phase={phase} />
           <g className="dock-tray" transform={`translate(0 ${trayShift})`}>
-            <rect x="-.5" y={trayTop} width="14" height={trayBottom - trayTop} />
+            <rect x={mat.left} y={trayTop} width={mat.right - mat.left} height={trayBottom - trayTop} />
             <text x=".24" y="8.18">
               シール置き場
             </text>
@@ -272,7 +280,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
                 role={onChange ? 'button' : 'img'}
                 tabIndex={onChange ? 0 : undefined}
                 aria-pressed={onChange ? selected === i : undefined}
-                aria-label={`シール${i + 1}、${placed(s) ? '台紙' : '置き場'}、${s.turn * 90}度`}
+                aria-label={`シール${i + 1}、${placed(s) ? '作業面' : '置き場'}、${s.turn * 90}度`}
                 onKeyDown={(e) => {
                   if (onChange && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault()

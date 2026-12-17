@@ -96,9 +96,29 @@ function overlap(a: Polygon, b: Polygon) {
   return !separated(a, b) && !separated(b, a)
 }
 
-// The backing is a rectangle minus the spaces below each horizontal step.
 const width = Math.max(...paper.map((p) => p[0])),
   height = Math.max(...paper.map((p) => p[1]))
+
+// The mat includes the margins and the green spaces beside the paper's steps.
+// Its limits stay fixed when a rotation temporarily expands the viewport.
+export const mat = { left: -0.5, top: -0.5, right: width + 0.5, bottom: height + 0.55 }
+
+function onMat(poly: Polygon) {
+  return poly.every(([x, y]) => x >= mat.left && x <= mat.right && y >= mat.top && y <= mat.bottom)
+}
+
+// A finger can be inside the mat while the far end of the sticker is outside.
+// Keep the free drag under the finger and constrain only the drop preview.
+export function constrainToMat(index: number, pose: Placement): Placement {
+  const outline = shape(index, pose)
+  const xs = outline.map(([x]) => x)
+  const ys = outline.map(([, y]) => y)
+  const dx = Math.max(0, mat.left - Math.min(...xs)) + Math.min(0, mat.right - Math.max(...xs))
+  const dy = Math.max(0, mat.top - Math.min(...ys)) + Math.min(0, mat.bottom - Math.max(...ys))
+  return { turn: pose.turn, at: [pose.at[0] + dx, pose.at[1] + dy] }
+}
+
+// Only the reference layouts must stay inside the stepped paper without overlap.
 const cutouts: Polygon[] = edges(paper).flatMap(([[x, y], [u, v]]) =>
   y === v && y > 0 && y < height
     ? [
@@ -133,16 +153,15 @@ export function validStickers(stickers: Sticker[], mode: 'layout' | 'draft' = 'l
       !s.at.every((n) => typeof n === 'number' && Number.isInteger(n * 4))
     )
       return false
-    const parts = partsAt(index, s)
     if (mode === 'draft') {
-      // A piece may have been turned in place after a legal drop. Its centre
-      // must still allow at least one orientation on the paper, ignoring neighbours.
-      if (fits(parts, [])) continue
-      const pivot = center(shape(index, s))
-      if (![0, 1, 2, 3].some((turn) => fits(partsAt(index, centered(index, turn, pivot)), [])))
-        return false
+      // Rotation keeps the centre of the original drop, even at the mat's edge.
+      const outline = shape(index, s)
+      if (onMat(outline)) continue
+      const pivot = center(outline)
+      if (![0, 1, 2, 3].some((turn) => onMat(shape(index, centered(index, turn, pivot))))) return false
       continue
     }
+    const parts = partsAt(index, s)
     if (!fits(parts, obstacles)) return false
     obstacles.push(...parts)
   }
@@ -170,11 +189,9 @@ function dragCost(distance: number, [x, y]: Point, touching: number) {
 }
 
 export function snap(phase: Phase, stickers: Sticker[], index: number, free: Placement) {
-  const obstacles: Polygon[] = []
   const boundaries = edges(outlines[phase])
   stickers.forEach((s, i) => {
     if (i === index || !placed(s)) return
-    obstacles.push(...partsAt(i, s))
     boundaries.push(...edges(shape(i, s)))
   })
   const radius = 0.75,
@@ -187,8 +204,9 @@ export function snap(phase: Phase, stickers: Sticker[], index: number, free: Pla
       const distance = Math.hypot(u - x, v - y)
       if (distance > radius) continue
       const pose: Placement = { turn: free.turn, at: [u, v] }
-      if (!fits(partsAt(index, pose), obstacles)) continue
-      const touching = edges(shape(index, pose)).reduce(
+      const outline = shape(index, pose)
+      if (!onMat(outline)) continue
+      const touching = edges(outline).reduce(
         (sum, edge) => sum + boundaries.reduce((total, line) => total + contact(edge, line), 0),
         0,
       )

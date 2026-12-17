@@ -13,7 +13,9 @@ import {
   area,
   center,
   centered,
+  constrainToMat,
   letters,
+  mat,
   matchesLayout,
   outlines,
   paper,
@@ -142,18 +144,18 @@ for (const phase of ['dock', 'yacht'] as const) {
     }
   })
 }
-test('Q02 吸着は台紙上の任意の有効な位置に限り、重なり・段差・離れすぎた位置を除く', () => {
+test('Q02 吸着は台紙の段差や余白にも届き、緑の作業面の端から0.75マスまで引き寄せる', () => {
   const { stickers } = initialDock()
   const drop = (at: Point) => snap('dock', stickers, 1, { turn: 0, at })
   assert.deepEqual(drop([1.26, 0.51]), { turn: 0, at: [1.25, 0.5] })
-  assert.deepEqual(drop([-0.75, 0]), { turn: 0, at: [0, 0] })
-  assert.equal(drop([-0.76, 0]), null)
-  assert.equal(drop([0, 5]), null)
+  assert.deepEqual(drop([-1.25, 0]), { turn: 0, at: [-0.5, 0] })
+  assert.equal(drop([-1.26, 0]), null)
+  assert.deepEqual(drop([0, 5])?.at, [0, 5])
   assert.equal(drop([13, 0]), null)
   // At equal distances, prefer the position flush with the top of the dock.
   assert.deepEqual(drop([1, 3.125]), { turn: 0, at: [1, 3] })
   stickers[1] = { turn: 0, at: [0, 0] }
-  assert.equal(snap('dock', stickers, 3, { turn: 0, at: [0, 0] }), null)
+  assert.deepEqual(snap('dock', stickers, 3, { turn: 0, at: [0, 0] })?.at, [0, 0])
   assert.ok(snap('dock', stickers, 3, { turn: 0, at: [3, 0] }))
   assert.ok(!validStickers(stickers.map((s, i) => (i === 4 ? { turn: 0, at: [0, 1] } : s))))
   assert.ok(!validStickers(stickers.map((s, i) => (i === 4 ? { turn: 0, at: [2.2, 1] } : s))))
@@ -166,15 +168,65 @@ test('Q02 吸着は台紙上の任意の有効な位置に限り、重なり・�
     assert.deepEqual(draft.stickers[1], centered(1, j % 4, [3.25, 2]))
   }
 })
-test('Q02 正解と無関係な場所でも、隙間や軽い重なりを隣の辺に寄せる', () => {
+test('Q02 近い辺には吸着し、深く重ねた場合は押し戻さない', () => {
   const { stickers } = initialDock()
   stickers[9] = { turn: 0, at: [3, 0] }
   for (const phase of ['dock', 'yacht'] as const) {
     const drop = (x: number) => snap(phase, stickers, 1, { turn: 0, at: [x, 0] })
     assert.deepEqual(drop(7.32)?.at, [7, 0])
-    assert.deepEqual(drop(6.47)?.at, [7, 0])
+    assert.deepEqual(drop(6.8)?.at, [7, 0])
+    assert.deepEqual(drop(6.47)?.at, [6.5, 0])
     assert.deepEqual(drop(7.48)?.at, [7.5, 0])
-    assert.equal(drop(6.2), null)
+    assert.deepEqual(drop(4)?.at, [4, 0])
+  }
+})
+test('Q02 両形態で緑の左右の隅に重ねて貼り、前後関係と回転・リセット位置を復元', () => {
+  for (const at of [
+    [-0.5, 5.5],
+    [11, 5.5],
+  ] as const) {
+    let draft = initialDock()
+    for (const phase of ['dock', 'yacht'] as const) {
+      assert.equal(draft.phase, phase)
+      for (const i of [3, 1]) {
+        const pose = snap(phase, draft.stickers, i, { turn: 0, at })
+        assert.ok(pose)
+        assert.deepEqual(pose.at, at)
+        draft = replaceSticker(draft, i, pose)
+      }
+      assert.deepEqual(draft.order.slice(-2), [3, 1])
+      assert.ok(inside([at[0] + 1, at[1] + 1.25], shape(1, { turn: 0, at })))
+      assert.ok(inside([at[0] + 1, at[1] + 1.25], shape(3, { turn: 0, at })))
+      assert.ok(validStickers(draft.stickers, 'draft'))
+      assert.deepEqual(load({ ...dock, q02: draft }).q02, draft)
+      const rotated = rotateSticker(draft, 3)
+      assert.deepEqual(load({ ...dock, q02: rotated }).q02, rotated)
+      if (phase === 'dock') {
+        draft = load(submit({ ...dock, q02: draft }, 'ふねをつくれ')).q02!
+        assert.deepEqual(resetDock(peelAll(draft)), draft)
+        draft = peelAll(draft)
+      }
+    }
+  }
+})
+test('Q02 全シールをどの向きで端までドラッグしても作業面内に置ける', () => {
+  const { stickers } = initialDock()
+  for (const i of pieces.keys()) {
+    for (const turn of [0, 1, 2, 3]) {
+      for (const x of [mat.left, mat.right]) {
+        for (const y of [mat.top, mat.bottom]) {
+          const free = centered(i, turn, [x, y])
+          const pose = snap('dock', stickers, i, constrainToMat(i, free))
+          assert.ok(pose)
+          assert.equal(pose.turn, turn)
+          assert.ok(
+            shape(i, pose).every(
+              ([u, v]) => u >= mat.left && u <= mat.right && v >= mat.top && v <= mat.bottom,
+            ),
+          )
+        }
+      }
+    }
   }
 })
 test('Q02 両形態の全シールで、指が0.2マスずれても狙った位置に吸着する', () => {
@@ -191,7 +243,7 @@ test('Q02 両形態の全シールで、指が0.2マスずれても狙った位�
     }
   }
 })
-test('Q02 通常の貼り付けでは斜辺に沿って重なる外接矩形を許可し、シール本体の重なりは拒否する', () => {
+test('Q02 正解見本の検証では斜辺の接触と実際の重なりを区別する', () => {
   const { stickers } = initialDock()
   const dock = solution('dock')
   stickers[0] = dock[0]
@@ -199,6 +251,7 @@ test('Q02 通常の貼り付けでは斜辺に沿って重なる外接矩形を�
   assert.ok(validStickers(stickers))
   stickers[1] = { turn: dock[1].turn, at: [dock[1].at[0] - 0.25, dock[1].at[1]] }
   assert.ok(!validStickers(stickers))
+  assert.ok(validStickers(stickers, 'draft'))
 })
 test('Q02 ドック・ヨットの全10枚を中心固定で回せて、4回で元の位置と向きに戻る', () => {
   for (const original of [assembled, finishedYacht('')]) {
