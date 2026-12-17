@@ -56,6 +56,7 @@
 }
 .dock-board[data-interactive='true'] {
   touch-action: pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
 }
 .dock-document {
   min-width: calc(100% + max(0px, 14em - 224px));
@@ -119,6 +120,15 @@
 .dock-sticker[aria-pressed='true'] .dock-edge {
   stroke: #faac31;
   stroke-width: 0.095;
+}
+/* Browsers scale the default focus outline by the SVG's cell size. */
+.dock-sticker:focus {
+  outline: none;
+}
+.dock-sticker:focus-visible .dock-edge {
+  stroke: #ffcf63;
+  stroke-width: 0.12;
+  stroke-dasharray: 0.24 0.12;
 }
 .dock-preview {
   fill: #8ce6dd99;

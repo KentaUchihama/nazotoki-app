@@ -152,7 +152,21 @@ function contact([a, b]: readonly [Point, Point], [c, d]: readonly [Point, Point
   return Math.max(0, Math.min(length, Math.max(u, v)) - Math.max(0, Math.min(u, v)))
 }
 
-export function snap(phase: Phase, stickers: Sticker[], index: number, free: Placement) {
+// Keep quarter-cell placements possible, but favour the grid lines and
+// midpoints. A flush edge attracts more strongly than the grid alone.
+function dragCost(distance: number, [x, y]: Point, touching: number) {
+  const gridDistance = Math.hypot(x - Math.round(x * 2) / 2, y - Math.round(y * 2) / 2)
+  const edgePull = touching > 0 ? 0.18 + Math.min(touching, 4) * 0.04 : 0
+  return distance + gridDistance * 0.8 - edgePull
+}
+
+export function snap(
+  phase: Phase,
+  stickers: Sticker[],
+  index: number,
+  free: Placement,
+  mode: 'drag' | 'rotate' = 'drag',
+) {
   const obstacles: Polygon[] = []
   const boundaries = edges(outlines[phase])
   stickers.forEach((s, i) => {
@@ -160,7 +174,7 @@ export function snap(phase: Phase, stickers: Sticker[], index: number, free: Pla
     obstacles.push(...partsAt(i, s))
     boundaries.push(...edges(shape(i, s)))
   })
-  const radius = 0.4,
+  const radius = mode === 'drag' ? 0.75 : 0.4,
     step = 0.25
   const [x, y] = free.at
   let best: Placement | null = null,
@@ -175,8 +189,11 @@ export function snap(phase: Phase, stickers: Sticker[], index: number, free: Pla
         (sum, edge) => sum + boundaries.reduce((total, line) => total + contact(edge, line), 0),
         0,
       )
-      // Prefer a flush edge for close calls, never pull a full grid step away.
-      const cost = distance - Math.min(touching, 4) * 0.025
+      // Rotation keeps its original tolerance so the centre doesn't drift.
+      const cost =
+        mode === 'drag'
+          ? dragCost(distance, pose.at, touching)
+          : distance - Math.min(touching, 4) * 0.025
       if (cost < score) {
         best = pose
         score = cost

@@ -128,7 +128,9 @@ export function DockPuzzle({ draft, onChange }: Props) {
     const { index, origin } = start
     const dx = event.clientX - start.start[0],
       dy = event.clientY - start.start[1]
-    if (!moving && Math.hypot(dx, dy) < 3) {
+    // A resting finger can drift several CSS pixels during a long press.
+    const threshold = event.pointerType === 'touch' ? 8 : 3
+    if (!moving && Math.hypot(dx, dy) < threshold) {
       if (released) cancel()
       return
     }
@@ -188,6 +190,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
           data-interactive={!!onChange}
           viewBox="-.5 -.5 14 19.6"
           aria-label={phase === 'dock' ? 'ドックの台紙と青いシール' : '船の台紙と青いシール'}
+          onContextMenu={onChange ? (e) => e.preventDefault() : undefined}
           onPointerMove={(e) => slide(e, false)}
           onPointerUp={(e) => slide(e, true)}
           onPointerCancel={cancel}

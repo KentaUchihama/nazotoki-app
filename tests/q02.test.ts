@@ -138,8 +138,8 @@ test('Q02 吸着は台紙上の任意の有効な位置に限り、重なり・�
   const { stickers } = initialDock()
   const drop = (at: Point) => snap('dock', stickers, 1, { turn: 0, at })
   assert.deepEqual(drop([1.26, 0.51]), { turn: 0, at: [1.25, 0.5] })
-  assert.deepEqual(drop([-0.39, 0]), { turn: 0, at: [0, 0] })
-  assert.equal(drop([-0.41, 0]), null)
+  assert.deepEqual(drop([-0.75, 0]), { turn: 0, at: [0, 0] })
+  assert.equal(drop([-0.76, 0]), null)
   assert.equal(drop([0, 5]), null)
   assert.equal(drop([13, 0]), null)
   // At equal distances, prefer the position flush with the top of the dock.
@@ -155,6 +155,32 @@ test('Q02 吸着は台紙上の任意の有効な位置に限り、重なり・�
   for (let j = 1; j <= 4; j++) {
     draft = rotateSticker(draft, 1)
     assert.equal(draft.stickers[1].turn, j % 4)
+    assert.deepEqual(draft.stickers[1], centered(1, j % 4, [3.25, 2]))
+  }
+})
+test('Q02 正解と無関係な場所でも、隙間や軽い重なりを隣の辺に寄せる', () => {
+  const { stickers } = initialDock()
+  stickers[9] = { turn: 0, at: [3, 0] }
+  for (const phase of ['dock', 'yacht'] as const) {
+    const drop = (x: number) => snap(phase, stickers, 1, { turn: 0, at: [x, 0] })
+    assert.deepEqual(drop(7.32)?.at, [7, 0])
+    assert.deepEqual(drop(6.47)?.at, [7, 0])
+    assert.deepEqual(drop(7.48)?.at, [7.5, 0])
+    assert.equal(drop(6.2), null)
+  }
+})
+test('Q02 両形態の全シールで、指が0.2マスずれても狙った位置に吸着する', () => {
+  for (const phase of ['dock', 'yacht'] as const) {
+    const { stickers } = initialDock()
+    for (const [i, pose] of solution(phase).entries()) {
+      const [x, y] = pose.at
+      for (let n = 0; n < 16; n++) {
+        const angle = (n * Math.PI) / 8
+        const at: Point = [x + 0.2 * Math.cos(angle), y + 0.2 * Math.sin(angle)]
+        assert.deepEqual(snap(phase, stickers, i, { turn: pose.turn, at }), pose)
+      }
+      stickers[i] = pose
+    }
   }
 })
 test('Q02 斜辺に沿って重なる外接矩形は許可し、シール本体の重なりは拒否する', () => {

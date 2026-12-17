@@ -43,6 +43,7 @@ export function rotateSticker(draft: DockDraft, index: number): DockDraft {
     draft.stickers,
     index,
     centered(index, turn, center(shape(index, s))),
+    'rotate',
   )
   return candidate ? replaceSticker(draft, index, candidate) : draft
 }
