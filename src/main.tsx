@@ -277,6 +277,10 @@ function Game({ logout }: { logout: () => void }) {
     const next = advance(state, command)
     if (next === state) return false
     setState(next)
+    if (next.currentEventId === state.currentEventId) {
+      scroll.current?.scrollTo(0, 0)
+      return true
+    }
     close()
     navigate('chat')
     return true
@@ -476,6 +480,7 @@ function Game({ logout }: { logout: () => void }) {
                 p={puzzle}
                 state={state}
                 onRailwayChange={(q01) => setState({ ...state, q01 })}
+                onDockChange={(q02) => setState({ ...state, q02 })}
                 getHint={() => setState(hint(state))}
                 submit={submit}
               />

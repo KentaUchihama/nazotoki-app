@@ -1,5 +1,7 @@
 import { normalizeAnswer } from './readings.ts'
 import { initialRailway, railwayComplete, restoreRailway, type RailwayDraft } from './q01.ts'
+import { beginYacht, initialDock, restoreDock, type DockDraft } from './q02.ts'
+import { matchesLayout } from './q02Geometry.ts'
 import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
 import type { Doc, Place } from './materials.ts'
 
@@ -12,6 +14,7 @@ export type State = {
   results: Record<string, Result>
   hints: Record<string, number>
   q01?: RailwayDraft
+  q02?: DockDraft | null
 }
 // A chapter break following a reply has no incoming message to reveal.
 function initialShown(scene: Scene) {
@@ -53,8 +56,13 @@ export function reveal(state: State): State {
   const length = current(state).messages.length
   return { ...state, shown: Math.min(state.shown + 1, length) }
 }
-export function isCorrect(p: Puzzle, input: string, draft?: RailwayDraft) {
-  if (p.id === 'Q01' && (!draft || !railwayComplete(draft))) return false
+export function isCorrect(p: Puzzle, input: string, draft?: RailwayDraft | DockDraft | null) {
+  if (p.id === 'Q01' && (draft?.version !== 9 || !railwayComplete(draft))) return false
+  if (
+    p.id === 'Q02' &&
+    (draft?.version !== 1 || draft.phase !== 'yacht' || !matchesLayout('yacht', draft.stickers))
+  )
+    return false
   const normal = normalizeAnswer(input)
   return normal === p.answer || p.aliases.some((alias) => normal === normalizeAnswer(alias))
 }
@@ -75,13 +83,23 @@ export function advance(state: State, cmd: Command): State {
   let results = state.results
   if (a.type === 'puzzle') {
     const skipped = cmd.type === 'skip'
-    if (!skipped && (cmd.type !== 'answer' || !isCorrect(a.question, cmd.text, state.q01))) return state
+    const dock = a.question.id === 'Q02'
+    if (dock && cmd.type === 'answer' && state.q02?.phase === 'dock') {
+      const q02 = beginYacht(state.q02, cmd.text)
+      return q02 === state.q02 ? state : { ...state, q02 }
+    }
+    if (
+      !skipped &&
+      (cmd.type !== 'answer' || !isCorrect(a.question, cmd.text, dock ? state.q02 : state.q01))
+    )
+      return state
     results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
   } else if (cmd.type !== a.type) return state
   const next = scenes[scenes.indexOf(scene) + 1]
   const shown = cmd.type === 'answer' ? 0 : initialShown(next)
   const updated = { ...state, results, currentEventId: next.id, shown }
   if (next.action.type === 'puzzle' && next.action.question.id === 'Q01') updated.q01 = initialRailway()
+  if (next.id === 'dock') updated.q02 = initialDock()
   return updated
 }
 
@@ -146,6 +164,17 @@ export function restore(raw: string): State {
     if (previous?.type !== 'puzzle' || state.results[previous.question.id] !== 'solved')
       throw Error('Invalid progress')
   }
+  // The old dock scene ended at line 2. In experiment, the notebook and Q03
+  // were unlocked at lines 2 and 3. Null records an already migrated old result.
+  if (scene.id === 'dock') {
+    if (state.q02 === undefined && state.shown === 2) state.shown = scene.messages.length
+    state.q02 = restoreDock(state.q02 ?? undefined)
+  } else if (scene.id === 'experiment' && state.q02 === undefined) {
+    if (state.shown === 2) state.shown = 4
+    else if (state.shown === 3) state.shown = scene.messages.length
+    state.q02 = null
+  } else if (!state.results.Q02) delete state.q02
+  else if (state.q02) state.q02 = restoreDock(state.q02)
   const { puzzles } = historyOf(state)
   // Only generate a board for playable Q01. Older completed saves may have no worksheet.
   if (!puzzles.length) delete state.q01

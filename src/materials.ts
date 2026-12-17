@@ -124,6 +124,14 @@ export const documents = {
 
 本人は関与を強く否定。捜査は続いている。`,
   },
+  drawing: {
+    template: 'blueprint',
+    title: '取材で入手した図面',
+    label: '横濱船渠　第二号ドック',
+    style: 'map',
+    from: 'k',
+    body: '青いシールを使い、ドックを水で満たそう。',
+  },
   notes: {
     template: 'notebook',
     title: '航太郎の取材手帳',

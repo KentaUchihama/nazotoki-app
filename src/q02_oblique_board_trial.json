@@ -1,0 +1,1055 @@
+{
+  "paper_outline": [
+    [
+      0,
+      0
+    ],
+    [
+      13,
+      0
+    ],
+    [
+      13,
+      4
+    ],
+    [
+      12,
+      4
+    ],
+    [
+      12,
+      5
+    ],
+    [
+      11,
+      5
+    ],
+    [
+      11,
+      6
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      0,
+      4
+    ]
+  ],
+  "dock_outline": [
+    [
+      0,
+      3
+    ],
+    [
+      13,
+      3
+    ],
+    [
+      13,
+      4
+    ],
+    [
+      12,
+      4
+    ],
+    [
+      12,
+      5
+    ],
+    [
+      11,
+      5
+    ],
+    [
+      11,
+      6
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      0,
+      4
+    ]
+  ],
+  "yacht_outline": [
+    [
+      12.0,
+      4.0
+    ],
+    [
+      11.0,
+      4.0
+    ],
+    [
+      6.0,
+      0.0
+    ],
+    [
+      6.0,
+      1.0
+    ],
+    [
+      2.0,
+      4.0
+    ],
+    [
+      1.0,
+      4.0
+    ],
+    [
+      4.0,
+      7.0
+    ],
+    [
+      9.0,
+      7.0
+    ]
+  ],
+  "pieces": [
+    {
+      "outline": [
+        [
+          [
+            5.0,
+            2.0
+          ],
+          [
+            2.5,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0
+          ],
+          [
+            1.0,
+            2.0
+          ],
+          [
+            1.0,
+            3.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            2.0
+          ],
+          [
+            5.0,
+            2.0
+          ]
+        ]
+      ],
+      "area": 8.5,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          6.0,
+          2.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 0,
+        "translation": [
+          4.0,
+          0.0
+        ]
+      },
+      "id": 1
+    },
+    {
+      "outline": [
+        [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0
+          ],
+          [
+            2.5,
+            2.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "area": 2.5,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          6.0,
+          0.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 180,
+        "translation": [
+          9.0,
+          2.0
+        ]
+      },
+      "id": 2
+    },
+    {
+      "outline": [
+        [
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.5
+          ],
+          [
+            0.0,
+            4.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            3.0
+          ],
+          [
+            2.0,
+            3.0
+          ]
+        ]
+      ],
+      "area": 5.5,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          4.0,
+          1.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 270,
+        "translation": [
+          6.0,
+          4.0
+        ]
+      },
+      "id": 3
+    },
+    {
+      "outline": [
+        [
+          [
+            0.0,
+            1.5
+          ],
+          [
+            2.0,
+            1.5
+          ],
+          [
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.5
+          ]
+        ]
+      ],
+      "area": 1.5,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          2.0,
+          2.5
+        ]
+      },
+      "dock": {
+        "rotation_deg": 90,
+        "translation": [
+          7.5,
+          2.0
+        ]
+      },
+      "id": 4
+    },
+    {
+      "outline": [
+        [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ],
+          [
+            1.0,
+            2.0
+          ],
+          [
+            2.0,
+            2.0
+          ],
+          [
+            4.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "area": 5.0,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          8.0,
+          4.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 0,
+        "translation": [
+          0.0,
+          0.0
+        ]
+      },
+      "id": 5
+    },
+    {
+      "outline": [
+        [
+          [
+            2.0,
+            1.0
+          ],
+          [
+            3.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ],
+          [
+            1.0,
+            2.0
+          ],
+          [
+            2.0,
+            2.0
+          ],
+          [
+            2.0,
+            1.0
+          ]
+        ]
+      ],
+      "area": 4.0,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          6.0,
+          5.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 180,
+        "translation": [
+          6.0,
+          4.0
+        ]
+      },
+      "id": 6
+    },
+    {
+      "outline": [
+        [
+          [
+            1.0,
+            1.0
+          ],
+          [
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      ],
+      "area": 1.5,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          8.0,
+          6.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 270,
+        "translation": [
+          9.0,
+          2.0
+        ]
+      },
+      "id": 7
+    },
+    {
+      "outline": [
+        [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            2.0,
+            2.0
+          ],
+          [
+            3.0,
+            2.0
+          ],
+          [
+            3.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      ],
+      "area": 4.0,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          1.0,
+          4.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 90,
+        "translation": [
+          4.0,
+          0.0
+        ]
+      },
+      "id": 8
+    },
+    {
+      "outline": [
+        [
+          [
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            2.0
+          ],
+          [
+            2.0,
+            2.0
+          ],
+          [
+            2.0,
+            1.0
+          ],
+          [
+            3.0,
+            1.0
+          ],
+          [
+            3.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0
+          ]
+        ]
+      ],
+      "area": 4.0,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          4.0,
+          4.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 0,
+        "translation": [
+          9.0,
+          1.0
+        ]
+      },
+      "id": 9
+    },
+    {
+      "outline": [
+        [
+          [
+            4.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0
+          ],
+          [
+            4.0,
+            1.0
+          ],
+          [
+            4.0,
+            0.0
+          ]
+        ]
+      ],
+      "area": 3.5,
+      "yacht": {
+        "rotation_deg": 0,
+        "translation": [
+          3.0,
+          6.0
+        ]
+      },
+      "dock": {
+        "rotation_deg": 0,
+        "translation": [
+          9.0,
+          0.0
+        ]
+      },
+      "id": 10
+    }
+  ],
+  "dock_offset": [
+    0,
+    3
+  ],
+  "window_diameter": 0.9,
+  "min_required_clearance": 0.5,
+  "windows": [
+    {
+      "piece_id": 8,
+      "local_center": [
+        1.5,
+        0.5
+      ],
+      "dock_center": [
+        3.5,
+        4.5
+      ],
+      "yacht_center": [
+        2.5,
+        4.5
+      ],
+      "edge_clearance": 0.5
+    },
+    {
+      "piece_id": 9,
+      "local_center": [
+        1.75,
+        0.5
+      ],
+      "dock_center": [
+        10.75,
+        4.5
+      ],
+      "yacht_center": [
+        5.75,
+        4.5
+      ],
+      "edge_clearance": 0.5
+    },
+    {
+      "piece_id": 1,
+      "local_center": [
+        3.5,
+        1.5
+      ],
+      "dock_center": [
+        7.5,
+        4.5
+      ],
+      "yacht_center": [
+        9.5,
+        3.5
+      ],
+      "edge_clearance": 0.5
+    },
+    {
+      "piece_id": 3,
+      "local_center": [
+        0.625,
+        2.625
+      ],
+      "dock_center": [
+        8.625,
+        6.375
+      ],
+      "yacht_center": [
+        4.625,
+        3.625
+      ],
+      "edge_clearance": 0.5303300858899106
+    },
+    {
+      "piece_id": 6,
+      "local_center": [
+        1.5,
+        1.125
+      ],
+      "dock_center": [
+        4.5,
+        5.875
+      ],
+      "yacht_center": [
+        7.5,
+        6.125
+      ],
+      "edge_clearance": 0.5
+    },
+    {
+      "piece_id": 4,
+      "local_center": [
+        1.5,
+        1.0
+      ],
+      "dock_center": [
+        6.5,
+        6.5
+      ],
+      "yacht_center": [
+        3.5,
+        3.5
+      ],
+      "edge_clearance": 0.49999999999999994
+    }
+  ],
+  "dock_read_order": [
+    8,
+    6,
+    4,
+    1,
+    3,
+    9
+  ],
+  "yacht_read_order": [
+    8,
+    4,
+    3,
+    9,
+    6,
+    1
+  ],
+  "minimum_horizontal_separation": 1.0,
+  "minimum_center_separation": 1.0,
+  "checks": {
+    "all_windows_inside_piece": true,
+    "both_phases_answer_locations_hidden_under_other_phase": true,
+    "all_12_letter_locations_distinct": true,
+    "actual_circle_geometry_verified": true,
+    "minimum_letter_center_distance": 1.0,
+    "decoys_do_not_cross_silhouette_edges": true,
+    "no_decoy_in_read_window": true
+  },
+  "status": "first keyword ふねをつくれ is proposed; Q2 final answer matches current GitHub story.ts; decoys provisional",
+  "letters": [
+    {
+      "x": 3.5,
+      "y": 4.5,
+      "text": "ふ",
+      "type": "dock",
+      "piece_id": 8
+    },
+    {
+      "x": 4.5,
+      "y": 5.875,
+      "text": "ね",
+      "type": "dock",
+      "piece_id": 6
+    },
+    {
+      "x": 6.5,
+      "y": 6.5,
+      "text": "を",
+      "type": "dock",
+      "piece_id": 4
+    },
+    {
+      "x": 7.5,
+      "y": 4.5,
+      "text": "つ",
+      "type": "dock",
+      "piece_id": 1
+    },
+    {
+      "x": 8.625,
+      "y": 6.375,
+      "text": "く",
+      "type": "dock",
+      "piece_id": 3
+    },
+    {
+      "x": 10.75,
+      "y": 4.5,
+      "text": "れ",
+      "type": "dock",
+      "piece_id": 9
+    },
+    {
+      "x": 2.5,
+      "y": 4.5,
+      "text": "じ",
+      "type": "yacht",
+      "piece_id": 8
+    },
+    {
+      "x": 3.5,
+      "y": 3.5,
+      "text": "っ",
+      "type": "yacht",
+      "piece_id": 4
+    },
+    {
+      "x": 4.625,
+      "y": 3.625,
+      "text": "け",
+      "type": "yacht",
+      "piece_id": 3
+    },
+    {
+      "x": 5.75,
+      "y": 4.5,
+      "text": "ん",
+      "type": "yacht",
+      "piece_id": 9
+    },
+    {
+      "x": 7.5,
+      "y": 6.125,
+      "text": "し",
+      "type": "yacht",
+      "piece_id": 6
+    },
+    {
+      "x": 9.5,
+      "y": 3.5,
+      "text": "つ",
+      "type": "yacht",
+      "piece_id": 1
+    },
+    {
+      "x": 1.0,
+      "y": 3.5,
+      "text": "そ",
+      "type": "decoy"
+    },
+    {
+      "x": 5.5,
+      "y": 5.625,
+      "text": "ぞ",
+      "type": "decoy"
+    },
+    {
+      "x": 5.75,
+      "y": 1.875,
+      "text": "れ",
+      "type": "decoy"
+    },
+    {
+      "x": 5.125,
+      "y": 0.5,
+      "text": "た",
+      "type": "decoy"
+    },
+    {
+      "x": 9.25,
+      "y": 5.375,
+      "text": "し",
+      "type": "decoy"
+    },
+    {
+      "x": 2.375,
+      "y": 1.75,
+      "text": "け",
+      "type": "decoy"
+    },
+    {
+      "x": 1.375,
+      "y": 0.875,
+      "text": "み",
+      "type": "decoy"
+    },
+    {
+      "x": 11.125,
+      "y": 2.0,
+      "text": "り",
+      "type": "decoy"
+    },
+    {
+      "x": 7.25,
+      "y": 1.875,
+      "text": "だ",
+      "type": "decoy"
+    },
+    {
+      "x": 9.875,
+      "y": 0.625,
+      "text": "べ",
+      "type": "decoy"
+    },
+    {
+      "x": 9.625,
+      "y": 2.375,
+      "text": "が",
+      "type": "decoy"
+    },
+    {
+      "x": 8.375,
+      "y": 3.5,
+      "text": "と",
+      "type": "decoy"
+    },
+    {
+      "x": 8.875,
+      "y": 0.5,
+      "text": "そ",
+      "type": "decoy"
+    },
+    {
+      "x": 3.375,
+      "y": 5.5,
+      "text": "ぐ",
+      "type": "decoy"
+    },
+    {
+      "x": 12.125,
+      "y": 0.5,
+      "text": "じ",
+      "type": "decoy"
+    },
+    {
+      "x": 3.375,
+      "y": 2.375,
+      "text": "ほ",
+      "type": "decoy"
+    },
+    {
+      "x": 6.75,
+      "y": 3.625,
+      "text": "て",
+      "type": "decoy"
+    },
+    {
+      "x": 12.0,
+      "y": 1.5,
+      "text": "ま",
+      "type": "decoy"
+    },
+    {
+      "x": 7.875,
+      "y": 0.75,
+      "text": "れ",
+      "type": "decoy"
+    },
+    {
+      "x": 0.875,
+      "y": 2.25,
+      "text": "ば",
+      "type": "decoy"
+    },
+    {
+      "x": 4.375,
+      "y": 1.25,
+      "text": "ろ",
+      "type": "decoy"
+    },
+    {
+      "x": 3.25,
+      "y": 1.25,
+      "text": "が",
+      "type": "decoy"
+    },
+    {
+      "x": 12.5,
+      "y": 2.375,
+      "text": "む",
+      "type": "decoy"
+    },
+    {
+      "x": 8.25,
+      "y": 5.25,
+      "text": "ら",
+      "type": "decoy"
+    },
+    {
+      "x": 4.75,
+      "y": 4.75,
+      "text": "つ",
+      "type": "decoy"
+    },
+    {
+      "x": 12.5,
+      "y": 3.5,
+      "text": "さ",
+      "type": "decoy"
+    },
+    {
+      "x": 10.875,
+      "y": 1.0,
+      "text": "ろ",
+      "type": "decoy"
+    },
+    {
+      "x": 11.125,
+      "y": 3.5,
+      "text": "び",
+      "type": "decoy"
+    },
+    {
+      "x": 6.75,
+      "y": 5.375,
+      "text": "れ",
+      "type": "decoy"
+    },
+    {
+      "x": 5.75,
+      "y": 3.5,
+      "text": "ら",
+      "type": "decoy"
+    },
+    {
+      "x": 8.875,
+      "y": 1.5,
+      "text": "か",
+      "type": "decoy"
+    }
+  ],
+  "keywords": {
+    "dock": "ふねをつくれ",
+    "yacht": "じっけんしつ"
+  },
+  "font_size": 0.56
+}

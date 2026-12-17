@@ -49,6 +49,10 @@ test('資料の表示内容と操作', async (t) => {
   )
   assert.doesNotMatch(render('paper'), /縦書き|横書き|data-horizontal/)
   assert.doesNotMatch(render('last'), /postmark/)
+  const drawing = render('drawing')
+  assert.match(drawing, /class="dock-document"/)
+  assert.equal(drawing.match(/<text /g)?.length, 43)
+  assert.doesNotMatch(drawing, /dock-trace|dock-sticker|ふねをつくれ|じっけんしつ|ハリス/)
   assert.match(render('route'), /freight-line/)
   for (const id of ['old', 'changed', 'restored', 'future'] as const) {
     assert.match(render(id), /folio-archive/)

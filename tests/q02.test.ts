@@ -1,0 +1,243 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { advance, current, historyOf, restore, reveal, start, type State } from '../src/game.ts'
+import { initialDock, peelAll, replaceSticker, resetDock, rotateSticker } from '../src/q02.ts'
+import {
+  area,
+  centered,
+  letters,
+  matchesLayout,
+  outlines,
+  paper,
+  pieces,
+  shape,
+  snap,
+  transform,
+  validStickers,
+  windowRadius,
+  type Point,
+  type Polygon,
+} from '../src/q02Geometry.ts'
+import board from '../src/q02_oblique_board_trial.json' with { type: 'json' }
+import verified from './q02_oblique_verified.json' with { type: 'json' }
+import { finishedYacht, solution } from './dockFixture.ts'
+
+const load = (s: unknown) => restore(JSON.stringify(s))
+const dock: State = {
+  ...start(),
+  currentEventId: 'dock',
+  shown: 5,
+  results: { Q01: 'solved' },
+  q02: initialDock(),
+}
+const assembled = { ...initialDock(), stickers: solution('dock') }
+const submit = (s: State, text: string) => advance(s, { type: 'answer', text })
+
+// Split each oriented edge into primitive quarter-grid segments. Opposite edges
+// cancel even when the two stickers have different subdivisions of the seam.
+function boundary(polys: Polygon[]) {
+  const net = new Map<string, number>()
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+  for (const poly of polys) {
+    const pts = area(poly) > 0 ? poly : [...poly].reverse()
+    pts.forEach(([x, y], i) => {
+      const [u, v] = pts[(i + 1) % pts.length]
+      const dx = (u - x) * 4,
+        dy = (v - y) * 4
+      assert.ok(Number.isInteger(dx) && Number.isInteger(dy))
+      const steps = gcd(Math.abs(dx), Math.abs(dy))
+      const key = (j: number) => [4 * x + (j * dx) / steps, 4 * y + (j * dy) / steps].join(',')
+      for (let k = 0; k < steps; k++) {
+        const a = key(k),
+          b = key(k + 1)
+        const edge = a < b ? a + '/' + b : b + '/' + a
+        net.set(edge, (net.get(edge) ?? 0) + (a < b ? 1 : -1))
+      }
+    })
+  }
+  return new Map([...net].filter(([, v]) => v))
+}
+function inside([x, y]: Point, p: Polygon) {
+  let odd = false
+  for (const [i, [a, b]] of p.entries()) {
+    const [u, v] = p[(i + 1) % p.length]
+    if (b > y !== v > y && x < a + ((u - a) * (y - b)) / (v - b)) odd = !odd
+  }
+  return odd
+}
+
+test('Q02 添付2点の全10形状・台紙・43文字・6窓を照合', () => {
+  assert.deepEqual(board.pieces, verified.pieces)
+  assert.deepEqual(paper, verified.paper_outline)
+  assert.equal(pieces.length, 10)
+  assert.equal(new Set(pieces.map((p) => JSON.stringify(p.outline))).size, 10)
+  assert.equal(letters.length, 43)
+  assert.equal(board.letters.filter((l) => l.type === 'decoy').length, 31)
+  assert.equal(pieces.filter((p) => p.window).length, 6)
+  assert.equal(windowRadius, 0.45)
+  for (const [i, p] of pieces.entries()) {
+    assert.equal(Math.abs(area(p.outline)), verified.pieces[i].area)
+    if (!p.window) continue
+    const [x, y] = p.window
+    assert.ok(inside(p.window, p.outline))
+    for (const [k, [u, v]] of p.outline.entries()) {
+      const [a, b] = p.outline[(k + 1) % p.outline.length]
+      const dot = (x - u) * (a - u) + (y - v) * (b - v)
+      const t = Math.max(0, Math.min(1, dot / ((a - u) ** 2 + (b - v) ** 2)))
+      assert.ok(Math.hypot(x - u - t * (a - u), y - v - t * (b - v)) > windowRadius)
+    }
+    const pose = { turn: 1, at: [5, 2] as Point }
+    assert.deepEqual(transform(p.window, pose), [5 - y, 2 + x])
+    assert.ok(inside(transform(p.window, pose), shape(i, pose)))
+  }
+})
+for (const phase of ['dock', 'yacht'] as const) {
+  test('Q02 ' + phase + ' 全辺と面積で隙間・重なり・はみ出しを検証し窓から文字を抽出', () => {
+    const poses = solution(phase)
+    assert.equal(poses.length, 10)
+    assert.ok(validStickers(poses))
+    assert.ok(matchesLayout(phase, poses))
+    assert.ok(!matchesLayout(phase === 'dock' ? 'yacht' : 'dock', poses))
+    const polygons = poses.map((s, i) => shape(i, s))
+    assert.equal(
+      polygons.reduce((sum, p) => sum + Math.abs(area(p)), 0),
+      40,
+    )
+    assert.equal(Math.abs(area(outlines[phase])), 40)
+    assert.deepEqual(boundary(polygons), boundary([outlines[phase]]))
+    const windows = pieces
+      .flatMap((piece, i) => {
+        if (!piece.window) return []
+        const [x, y] = transform(piece.window, poses[i])
+        const visible = letters.filter((l) => Math.hypot(l.x - x, l.y - y) < windowRadius)
+        assert.equal(visible.length, 1)
+        assert.deepEqual([visible[0].x, visible[0].y], [x, y])
+        return [{ x, y, id: piece.id, text: visible[0].text }]
+      })
+      .sort((a, b) => a.x - b.x)
+    assert.deepEqual(
+      windows.map((w) => w.id),
+      board[`${phase}_read_order`],
+    )
+    const word = windows.map((w) => w.text).join('')
+    assert.equal(word, phase === 'dock' ? 'ふねをつくれ' : 'じっけんしつ')
+    assert.equal(word, board.keywords[phase])
+    const other = board.letters.filter((l) => l.type === (phase === 'dock' ? 'yacht' : 'dock'))
+    assert.equal(other.length, 6)
+    for (const l of other) {
+      assert.ok(inside([l.x, l.y], outlines[phase]))
+      assert.ok(windows.every((w) => Math.hypot(l.x - w.x, l.y - w.y) >= 1))
+    }
+    for (const [i, s] of poses.entries()) {
+      const [x, y] = s.at
+      assert.deepEqual(snap(phase, poses, i, { turn: s.turn, at: [x + 0.09, y - 0.06] }), s)
+    }
+  })
+}
+test('Q02 吸着は台紙上の任意の有効な位置に限り、重なり・段差・離れすぎた位置を除く', () => {
+  const { stickers } = initialDock()
+  const drop = (at: Point) => snap('dock', stickers, 1, { turn: 0, at })
+  assert.deepEqual(drop([1.26, 0.51]), { turn: 0, at: [1.25, 0.5] })
+  assert.deepEqual(drop([-0.39, 0]), { turn: 0, at: [0, 0] })
+  assert.equal(drop([-0.41, 0]), null)
+  assert.equal(drop([0, 5]), null)
+  assert.equal(drop([13, 0]), null)
+  // At equal distances, prefer the position flush with the top of the dock.
+  assert.deepEqual(drop([1, 3.125]), { turn: 0, at: [1, 3] })
+  stickers[1] = { turn: 0, at: [0, 0] }
+  assert.equal(snap('dock', stickers, 3, { turn: 0, at: [0, 0] }), null)
+  assert.ok(snap('dock', stickers, 3, { turn: 0, at: [3, 0] }))
+  assert.ok(!validStickers(stickers.map((s, i) => (i === 4 ? { turn: 0, at: [0, 1] } : s))))
+  assert.ok(!validStickers(stickers.map((s, i) => (i === 4 ? { turn: 0, at: [2.2, 1] } : s))))
+  assert.ok(!validStickers(stickers.map((s, i) => (i === 4 ? { turn: 4, at: null } : s))))
+  let draft = initialDock()
+  draft = replaceSticker(draft, 1, centered(1, 0, [3.25, 2]))
+  for (let j = 1; j <= 4; j++) {
+    draft = rotateSticker(draft, 1)
+    assert.equal(draft.stickers[1].turn, j % 4)
+  }
+})
+test('Q02 斜辺に沿って重なる外接矩形は許可し、シール本体の重なりは拒否する', () => {
+  const { stickers } = initialDock()
+  const dock = solution('dock')
+  stickers[0] = dock[0]
+  stickers[1] = dock[1]
+  assert.ok(validStickers(stickers))
+  stickers[1] = { turn: dock[1].turn, at: [dock[1].at[0] - 0.25, dock[1].at[1]] }
+  assert.ok(!validStickers(stickers))
+})
+test('Q02 両段階とも配置と入力を要求し、船への移行時とリセット時はプレイヤーのドックを保持', () => {
+  for (const word of ['ふねをつくれ', '実験室', 'じっけんしつ']) assert.equal(submit(dock, word), dock)
+  const first = { ...dock, q02: assembled }
+  assert.equal(submit(first, '実験室'), first)
+  const second = submit(first, 'フネヲツクレ')
+  assert.equal(current(second).id, 'dock')
+  assert.equal(second.q02!.phase, 'yacht')
+  assert.equal(second.q02!.stickers, first.q02.stickers)
+  assert.deepEqual(load(second), second)
+  assert.equal(submit(second, 'じっけんしつ'), second)
+  const cleared = peelAll(second.q02!)
+  assert.ok(cleared.stickers.every((s) => s.at === null))
+  assert.deepEqual(resetDock(cleared), second.q02)
+  assert.deepEqual(resetDock(assembled), initialDock())
+  const partial = { ...rotateSticker(cleared, 2), keyword: 'じっ' }
+  assert.deepEqual(load({ ...second, q02: partial }).q02, partial)
+  for (const word of ['じっけんしつ', 'ジッケンシツ', '実験室']) {
+    const ready = { ...second, q02: finishedYacht(word) }
+    assert.equal(submit(ready, 'ふねをつくれ'), ready)
+    const result = submit(ready, word)
+    assert.equal(result.results.Q02, 'solved')
+    assert.equal(result.shown, 0)
+    assert.deepEqual(load(result), result)
+    assert.equal(current(result).id, 'experiment')
+  }
+})
+test('Q02 旧版の既読位置・開放済み資料・ヒントを維持し、不正な下書きは進行を残して復元', () => {
+  for (const [before, after] of [
+    [1, 1],
+    [2, 5],
+  ]) {
+    const state = load({ ...dock, shown: before, q02: undefined, hints: before === 2 ? { Q02: 2 } : {} })
+    assert.equal(state.shown, after)
+    assert.deepEqual(load(state), state)
+    assert.deepEqual(state.q02, initialDock())
+  }
+  for (const [before, after] of [
+    [0, 0],
+    [1, 1],
+    [2, 4],
+    [3, 6],
+  ]) {
+    const state = load({
+      ...dock,
+      currentEventId: 'experiment',
+      shown: before,
+      q02: undefined,
+      results: { Q01: 'skipped', Q02: 'solved' },
+      hints: before === 3 ? { Q03: 2 } : {},
+    })
+    assert.equal(state.shown, after)
+    assert.deepEqual(load(state), state)
+    assert.equal(historyOf(state).docs.includes('notes'), before >= 2)
+  }
+  for (const stickers of [null, [], [{}], solution('dock').map((s) => ({ ...s, at: [4, 4] }))]) {
+    const state = load({ ...dock, q02: { ...assembled, stickers } })
+    assert.deepEqual(state, dock)
+  }
+})
+test('Q02 図面の取得からハリスの紹介・手帳・Q03の解放まで', () => {
+  const before = historyOf(dock)
+  assert.deepEqual(before.docs, ['first', 'paper', 'drawing'])
+  assert.doesNotMatch(JSON.stringify(before.threads), /ハリス|編集長/)
+  const solved = submit({ ...dock, q02: finishedYacht('実験室') }, '実験室')
+  const first = reveal(solved)
+  assert.doesNotMatch(JSON.stringify(historyOf(first).threads), /ハリス/)
+  const next = reveal(first)
+  assert.match(JSON.stringify(historyOf(next).threads), /エドワード・ハリスさん/)
+  assert.ok(!historyOf(next).docs.includes('notes'))
+  const notes = reveal(reveal(next))
+  assert.equal(historyOf(notes).docs.at(-1), 'notes')
+  const q3 = reveal(reveal(notes))
+  assert.equal(historyOf(q3).puzzles.at(-1)?.id, 'Q03')
+  assert.equal(current(submit(q3, '電波')).id, 'memory')
+})

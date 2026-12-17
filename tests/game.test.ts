@@ -15,6 +15,7 @@ import {
 } from '../src/game.ts'
 import { documents, places, type Doc } from '../src/materials.ts'
 import { chapters, scenes } from '../src/story.ts'
+import { finishedYacht } from './dockFixture.ts'
 
 function readScene(state: State) {
   while (!ready(state)) state = reveal(state)
@@ -23,6 +24,7 @@ function readScene(state: State) {
 
 function fillWorksheet(state: State, keyword: string): State {
   const a = current(state).action
+  if (a.type === 'puzzle' && a.question.id === 'Q02') return { ...state, q02: finishedYacht(keyword) }
   if (a.type !== 'puzzle' || a.question.id !== 'Q01') return state
   return {
     ...state,
@@ -83,7 +85,12 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
     assert.equal(p.id, 'Q' + num)
     assert.equal(p.answer, answers[i][0])
     assert.ok(p.discovery.trim())
-    const draft = i === 0 ? fillWorksheet(until('station'), p.answer).q01 : undefined
+    const draft =
+      i === 0
+        ? fillWorksheet(until('station'), p.answer).q01
+        : i === 1
+          ? finishedYacht(p.answer)
+          : undefined
     for (const text of answers[i]) assert.ok(isCorrect(p, '　' + text + ' ', draft), p.id + text)
     for (const text of [
       '',
@@ -304,7 +311,7 @@ test('each delivery reveals exactly one line, with no later threads unlocked', (
     threads.map((t) => t.filter((line) => line.type === 'result').length),
     [1, 3, 3, 2, 2, 4, 0],
   )
-  assert.equal(docs.length, 16)
+  assert.equal(docs.length, 17)
   assert.equal(puzzles.length, 15)
 })
 
