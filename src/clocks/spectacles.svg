@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 106" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="rotate(-7 56 55)">
+    <path d="M10 79 Q31 84 48 79M62 79Q84 85 103 79" stroke="#8b683c" opacity=".26" stroke-width="4"/>
+    <!-- Open temples with curved tips behind the lenses -->
+    <path d="M7 53 36 26Q44 18 48 30M105 53 80 26Q72 18 67 30" stroke="#35291f" stroke-width="4.5"/>
+    <path d="m11 49 23-22m67 22-19-22" stroke="#bc8847" stroke-width="1.8"/>
+    <path d="M46 55Q56 47 66 55M5 51h6m90 0h6" stroke="#30251a" stroke-width="6"/>
+    <path d="M47 54q9-7 18 0" stroke="#c39459" stroke-width="1.7"/>
+    <g id="lens">
+      <path d="M8 55C8 37 47 37 48 54C50 68 41 79 28 79C15 79 8 69 8 55Z" fill="#cde1de" fill-opacity=".74" stroke="#30251a" stroke-width="5.4"/>
+      <path d="M10 53C13 40 42 40 46 53M14 70Q26 85 41 72" stroke="#ab7843" stroke-width="1.5"/>
+      <path d="m16 60 11-11m-7 18 16-16" stroke="#fffdf1" stroke-width="3.8"/>
+      <path d="m34 71 6-5m-2 7 3-3" stroke="#6e9692" stroke-width="1.4"/>
+    </g>
+    <use href="#lens" transform="translate(112 0) scale(-1 1)"/>
+    <circle cx="6" cy="51" r="1.7" fill="#ecc580"/>
+    <circle cx="106" cy="51" r="1.7" fill="#ecc580"/>
+  </g>
+</svg>

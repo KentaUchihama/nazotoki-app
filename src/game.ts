@@ -78,12 +78,13 @@ export function advance(state: State, cmd: Command): State {
     const skipped = cmd.type === 'skip'
     if (!skipped) {
       if (cmd.type !== 'answer') return state
-      if (a.question.id === 'Q02' && state.q02?.phase !== 'yacht') {
+      // The final keyword always takes precedence over any optional intermediate step.
+      if (!isCorrect(a.question, cmd.text)) {
+        if (a.question.id !== 'Q02' || state.q02?.phase === 'yacht') return state
         const dock = state.q02 ?? initialDock()
         const q02 = beginYacht(dock, cmd.text)
         return q02 === dock ? state : { ...state, q02 }
       }
-      if (!isCorrect(a.question, cmd.text)) return state
     }
     results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
   } else if (cmd.type !== a.type) return state

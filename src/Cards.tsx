@@ -12,6 +12,7 @@ import {
   Landmark,
   Lightbulb,
   Mail,
+  Maximize2,
   Map as MapIcon,
   MapPin,
   Newspaper,
@@ -40,6 +41,7 @@ import type { RailwayDraft } from './q01.ts'
 import { Railway } from './Railway.tsx'
 import type { DockDraft } from './q02.ts'
 import { DockDrawing, DockPuzzle } from './DockPuzzle.tsx'
+import { ClockRecord } from './clocks/ClockRecord.tsx'
 
 export function createRuby() {
   const read = createReader()
@@ -338,6 +340,30 @@ export function Destination({ place, arrive }: { place: Place; arrive?: () => vo
   )
 }
 
+function ClockNotebook() {
+  const [expanded, setExpanded] = useState(false)
+  const title = material('notes').title
+  return (
+    <section className="clock-notebook">
+      <div className="clock-heading">
+        <h3>{title}</h3>
+        <button type="button" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
+          <Maximize2 size={15} aria-hidden="true" />
+          時計を拡大
+        </button>
+      </div>
+      <ClockRecord />
+      {expanded && (
+        <Sheet title={title} close={() => setExpanded(false)}>
+          <div className="clock-zoom" tabIndex={0} role="region" aria-label="時計の拡大図">
+            <ClockRecord />
+          </div>
+        </Sheet>
+      )}
+    </section>
+  )
+}
+
 export function Question({
   p,
   state,
@@ -364,6 +390,8 @@ export function Question({
   const railway = isRailway ? state.q01 : undefined
   const isDock = p.id === 'Q02'
   const dock = isDock ? state.q02 : undefined
+  const isClock = p.id === 'Q03'
+  const variant = isRailway ? 'railway' : isDock ? 'dock' : isClock ? 'clock' : null
   const answer = railway?.keyword ?? dock?.keyword ?? text
   function updateDock(next: DockDraft) {
     setError(false)
@@ -374,11 +402,7 @@ export function Question({
     onRailwayChange?.(next)
   }
   return (
-    <div
-      className={
-        isRailway ? 'question railway-question' : isDock ? 'question dock-question' : 'question'
-      }
-    >
+    <div className={variant ? `question ${variant}-question` : 'question'}>
       <article className="paper brief">
         <small>
           {p.id}　／　{ruby(places[p.place][1])}
@@ -386,7 +410,7 @@ export function Question({
         <h3 aria-live={isDock ? 'polite' : undefined}>
           {ruby(dock?.phase === 'yacht' && p.secondPrompt ? p.secondPrompt : p.prompt)}
         </h3>
-        {!isRailway && !isDock && (
+        {!variant && (
           <div className="prototype">
             <strong>仮問題・進行テスト用</strong>
             <br />
@@ -400,7 +424,7 @@ export function Question({
           </>
         ) : result === 'skipped' ? (
           <strong>スキップ済み</strong>
-        ) : isRailway || isDock ? null : show ? (
+        ) : variant ? null : show ? (
           <div>
             解答　<b className="code">{p.answer}</b>
           </div>
@@ -412,11 +436,12 @@ export function Question({
       </article>
       {railway && <Railway draft={railway} onChange={result ? undefined : updateRailway} />}
       {dock && <DockPuzzle key={dock.phase} draft={dock} onChange={result ? undefined : updateDock} />}
+      {isClock && <ClockNotebook />}
       {!result && (
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if ((railway || dock) && composing.current) return
+            if (variant && composing.current) return
             const accepted = submit({ type: 'answer', text: answer })
             if (accepted && dock) e.currentTarget.querySelector('input')?.blur()
             setError(!accepted)
@@ -429,7 +454,7 @@ export function Question({
               autoComplete="off"
               autoCapitalize="none"
               placeholder="ここに入力"
-              maxLength={railway || dock ? 32 : undefined}
+              maxLength={variant ? 32 : undefined}
               onCompositionStart={() => {
                 composing.current = true
               }}
@@ -450,7 +475,7 @@ export function Question({
           </div>
           {error && (
             <p role="alert">
-              {railway || dock
+              {variant
                 ? 'もう一度、キーワードを確認しよう。'
                 : '答えが違うようです。もう一度試してみよう。'}
             </p>
@@ -512,7 +537,7 @@ export function Guide({ showSerial = false }: { showSerial?: boolean }) {
         「謎解き」タブに赤い印が付いたら、答えをひらがな・カタカナ・漢字で入力してください。正解すると、分かったことが通信に届きます。
       </p>
       <p>
-        Q01は碑文の言葉を埋め、線路の各段を指で動かします。小問の番号を選んで上下左右のボタンでも動かせます。Q02は青いシールを動かし、向きを変えて図面の輪郭に合わせます。Q03以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
+        Q01は碑文の言葉を埋め、線路の各段を指で動かします。小問の番号を選んで上下左右のボタンでも動かせます。Q02は青いシールを動かし、向きを変えて図面の輪郭に合わせます。Q03は時計と挿絵を見比べて暗号を解きます。どの問題も答えが分かったらすぐに入力できます。Q04以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
       </p>
       <p>
         章の終わりに「次の章へ」を押すと、次の通信が始まります。調査手帳で過去の問題と章ごとの通信を、資料で受け取った手紙や記録を見返せます。同じ端末・ブラウザに進行が自動保存されます。

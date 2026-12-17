@@ -1,0 +1,104 @@
+.puzzle-page:has(.clock-question) {
+  padding: 10px clamp(8px, 3vw, 20px) 24px;
+}
+.puzzle-page:has(.clock-question) > h2 {
+  margin: 0 5px 9px;
+  font-size: 18px;
+}
+.clock-question .brief {
+  padding: 10px 5px 12px;
+}
+.clock-question .brief h3 {
+  margin: 5px 0 0;
+  font-size: clamp(16px, 4.35vw, 19px);
+  white-space: pre-line;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.clock-notebook {
+  margin: 14px auto 20px;
+  padding: 0 1.4% 2% 4.2%;
+  background:
+    linear-gradient(90deg, #774c2c 0 4px, #80563166 5px, transparent 3.5%),
+    linear-gradient(90deg, transparent 3.3%, #ab4a426b 3.3% calc(3.3% + 1px), transparent 0),
+    url('../documents/grain.svg'), #fff8de;
+  color: #403424;
+  border: 1px solid #bb9662;
+  border-radius: 1px 9px 9px 1px;
+  box-shadow:
+    0 2px #beaa7a,
+    0 4px #f8eccc,
+    0 6px 9px #58391647;
+}
+.clock-heading,
+.clock-row {
+  border-bottom: 1px solid #57776859;
+}
+.clock-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.4%;
+  border-bottom: 2px solid #46524a;
+}
+.clock-heading h3 {
+  font:
+    600 clamp(16px, 4.7vw, 22px)/1.5 'Klee One',
+    'Yu Mincho',
+    serif;
+  transform: rotate(-1deg);
+}
+.clock-heading button {
+  min-height: 44px;
+  flex: none;
+  font-size: 13px;
+  color: var(--teal);
+  font-weight: bold;
+  gap: 5px;
+}
+.clock-record {
+  container-type: inline-size;
+}
+.clock-row {
+  display: grid;
+  grid-template-columns: repeat(3, 108fr) 27fr 96fr;
+  align-items: center;
+  padding: 1.4% 0;
+  text-align: center;
+}
+.clock-row > * {
+  width: 100%;
+  min-width: 0;
+}
+.clock-equals,
+.clock-missing {
+  font: 800 5.7cqw/1 var(--mincho);
+}
+.clock-missing {
+  font-size: 6.5cqw;
+  color: #782d18;
+}
+dialog:has(> .sheet > .inside > .clock-zoom) {
+  width: min(100% - 12px, 920px);
+}
+.inside:has(> .clock-zoom) {
+  padding: 0;
+}
+.clock-zoom {
+  overflow: auto;
+  max-height: calc(92dvh - 60px);
+  overscroll-behavior: contain;
+  background: url('../documents/grain.svg'), #fff8de;
+}
+.clock-zoom .clock-record {
+  min-width: 660px;
+  padding: 6px;
+}
+@media (max-height: 640px) {
+  .clock-question .brief {
+    padding-block: 5px;
+  }
+  .clock-notebook {
+    margin-top: 10px;
+  }
+}

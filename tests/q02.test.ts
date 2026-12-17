@@ -310,8 +310,15 @@ test('Q02 どちらの段階でもシールが未配置・途中・別の形で�
     { ...initialDock(), stickers: solution('yacht') },
   ]) {
     const first = { ...dock, q02 }
-    for (const wrong of ['', '実験室', 'じっけんしつ', 'ふね']) {
+    for (const wrong of ['', 'じっけん', 'じっけんしつあ', 'ふね']) {
       assert.equal(submit(first, wrong), first)
+    }
+    for (const word of ['じっけんしつ', 'ジッケンシツ', '実験室']) {
+      const direct = load(submit(first, word))
+      assert.equal(direct.results.Q02, 'solved')
+      assert.equal(direct.currentEventId, 'experiment')
+      assert.equal(direct.shown, 0)
+      assert.deepEqual(direct.q02, q02)
     }
     const second = load(submit(first, ' フネヲツクレ '))
     assert.equal(second.currentEventId, 'dock')
@@ -330,7 +337,6 @@ test('Q02 どちらの段階でもシールが未配置・途中・別の形で�
 })
 test('Q02 形態の切り替えとリセットで配置を維持し、正式解答の表記を受け付ける', () => {
   const first = { ...dock, q02: assembled }
-  assert.equal(submit(first, '実験室'), first)
   const second = submit(first, 'フネヲツクレ')
   assert.equal(current(second).id, 'dock')
   assert.equal(second.q02!.phase, 'yacht')
