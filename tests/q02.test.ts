@@ -192,8 +192,34 @@ test('Q02 斜辺に沿って重なる外接矩形は許可し、シール本体�
   stickers[1] = { turn: dock[1].turn, at: [dock[1].at[0] - 0.25, dock[1].at[1]] }
   assert.ok(!validStickers(stickers))
 })
-test('Q02 両段階とも配置と入力を要求し、船への移行時とリセット時はプレイヤーのドックを保持', () => {
-  for (const word of ['ふねをつくれ', '実験室', 'じっけんしつ']) assert.equal(submit(dock, word), dock)
+test('Q02 どちらの段階でもシールが未配置・途中・別の形でもキーワードだけで進める', () => {
+  const partial = replaceSticker(initialDock(), 1, { turn: 0, at: [1.25, 0.5] })
+  for (const q02 of [
+    initialDock(),
+    partial,
+    assembled,
+    { ...initialDock(), stickers: solution('yacht') },
+  ]) {
+    const first = { ...dock, q02 }
+    for (const wrong of ['', '実験室', 'じっけんしつ', 'ふね']) {
+      assert.equal(submit(first, wrong), first)
+    }
+    const second = load(submit(first, ' フネヲツクレ '))
+    assert.equal(second.currentEventId, 'dock')
+    assert.equal(second.q02?.phase, 'yacht')
+    assert.equal(second.results.Q02, undefined)
+    assert.deepEqual(second.q02!.stickers, q02.stickers)
+    assert.deepEqual(resetDock(peelAll(second.q02!)), second.q02)
+    for (const wrong of ['', 'ふねをつくれ', 'じっけん']) {
+      assert.equal(submit(second, wrong), second)
+    }
+    const solved = load(submit(second, '実験室'))
+    assert.equal(solved.results.Q02, 'solved')
+    assert.equal(solved.currentEventId, 'experiment')
+    assert.deepEqual(solved.q02, second.q02)
+  }
+})
+test('Q02 形態の切り替えとリセットで配置を維持し、正式解答の表記を受け付ける', () => {
   const first = { ...dock, q02: assembled }
   assert.equal(submit(first, '実験室'), first)
   const second = submit(first, 'フネヲツクレ')
@@ -201,7 +227,6 @@ test('Q02 両段階とも配置と入力を要求し、船への移行時とリ�
   assert.equal(second.q02!.phase, 'yacht')
   assert.equal(second.q02!.stickers, first.q02.stickers)
   assert.deepEqual(load(second), second)
-  assert.equal(submit(second, 'じっけんしつ'), second)
   const cleared = peelAll(second.q02!)
   assert.ok(cleared.stickers.every((s) => s.at === null))
   assert.deepEqual(resetDock(cleared), second.q02)

@@ -72,23 +72,19 @@ test('Q01 マスは空欄・途中入力・余分な文字でも同じ座標と�
     }
   }
 })
-test('Q01 穴埋め5件・全線接続・最終語の三条件がすべて必要', () => {
-  assert.equal(advance(station, { type: 'answer', text: 'はじまり' }), station)
-  for (const order of [
-    [0, 1, 2, 3, 4],
-    [3, 0, 2, 1, 4],
-    [3, 0, 2, 4, 4],
-  ])
-    assert.equal(answer({ ...complete, order }).currentEventId, 'station')
-  for (const i of panels.keys()) {
-    assert.equal(answer(movePanel(complete, i, complete.order.indexOf(i), 1)).currentEventId, 'station')
-    for (const value of ['', 'あ', kana[i] + 'あ', '大正']) {
-      const entries = [...kanji]
-      entries[i] = value
-      const draft = { ...complete, entries }
-      assert.deepEqual(answer(draft), { ...station, q01: draft })
-    }
+test('Q01 穴埋めが空欄・誤答でも、線路が未接続でも最終キーワードだけで正解', () => {
+  const empty = { ...initialRailway(), keyword: 'はじまり' }
+  const wrong = { ...complete, entries: ['大正', '', '新橋', '違う', '東京駅'] }
+  const shifted = movePanel(complete, 0, 4, 1)
+  assert.ok(!connected(empty) && !connected(shifted))
+  for (const draft of [empty, wrong, shifted, { ...shifted, entries: wrong.entries }]) {
+    const solved = answer(draft)
+    assert.equal(solved.results.Q01, 'solved')
+    assert.equal(solved.currentEventId, 'connected')
+    assert.deepEqual(save(solved).q01, draft)
   }
+})
+test('Q01 線路と穴埋めが完成していてもキーワードを間違えたら進まない', () => {
   for (const keyword of ['', 'こうえき', 'いわ', 'りまじは', '始り', 'test01']) {
     assert.equal(answer({ ...complete, keyword }).currentEventId, 'station')
   }

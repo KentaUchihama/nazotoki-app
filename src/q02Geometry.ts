@@ -203,7 +203,7 @@ export function snap(
   return best
 }
 
-// Only the completion check looks up the supplied solutions. Dock placements
+// Only geometry tests compare the supplied solutions. Dock placements
 // are local to the dock, while both displayed outlines are already global.
 export function matchesLayout(phase: Phase, stickers: Sticker[]) {
   return (

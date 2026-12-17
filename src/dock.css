@@ -67,7 +67,7 @@
   stroke-width: 0.06;
 }
 .dock-target {
-  fill: #8fc6d657;
+  fill: none;
   stroke: #973f22;
   stroke-width: 0.083;
   stroke-linejoin: round;
@@ -131,10 +131,7 @@
   stroke-dasharray: 0.24 0.12;
 }
 .dock-preview {
-  fill: #8ce6dd99;
-  stroke: #095351;
-  stroke-width: 0.07;
-  stroke-dasharray: 0.14 0.1;
+  fill: #67421e42;
   pointer-events: none;
 }
 .dock-controls {

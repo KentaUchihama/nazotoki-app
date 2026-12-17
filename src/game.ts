@@ -1,7 +1,6 @@
 import { normalizeAnswer } from './readings.ts'
-import { initialRailway, railwayComplete, restoreRailway, type RailwayDraft } from './q01.ts'
+import { initialRailway, restoreRailway, type RailwayDraft } from './q01.ts'
 import { beginYacht, initialDock, restoreDock, type DockDraft } from './q02.ts'
-import { matchesLayout } from './q02Geometry.ts'
 import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
 import type { Doc, Place } from './materials.ts'
 
@@ -56,13 +55,7 @@ export function reveal(state: State): State {
   const length = current(state).messages.length
   return { ...state, shown: Math.min(state.shown + 1, length) }
 }
-export function isCorrect(p: Puzzle, input: string, draft?: RailwayDraft | DockDraft | null) {
-  if (p.id === 'Q01' && (draft?.version !== 9 || !railwayComplete(draft))) return false
-  if (
-    p.id === 'Q02' &&
-    (draft?.version !== 1 || draft.phase !== 'yacht' || !matchesLayout('yacht', draft.stickers))
-  )
-    return false
+export function isCorrect(p: Puzzle, input: string) {
   const normal = normalizeAnswer(input)
   return normal === p.answer || p.aliases.some((alias) => normal === normalizeAnswer(alias))
 }
@@ -83,16 +76,15 @@ export function advance(state: State, cmd: Command): State {
   let results = state.results
   if (a.type === 'puzzle') {
     const skipped = cmd.type === 'skip'
-    const dock = a.question.id === 'Q02'
-    if (dock && cmd.type === 'answer' && state.q02?.phase === 'dock') {
-      const q02 = beginYacht(state.q02, cmd.text)
-      return q02 === state.q02 ? state : { ...state, q02 }
+    if (!skipped) {
+      if (cmd.type !== 'answer') return state
+      if (a.question.id === 'Q02' && state.q02?.phase !== 'yacht') {
+        const dock = state.q02 ?? initialDock()
+        const q02 = beginYacht(dock, cmd.text)
+        return q02 === dock ? state : { ...state, q02 }
+      }
+      if (!isCorrect(a.question, cmd.text)) return state
     }
-    if (
-      !skipped &&
-      (cmd.type !== 'answer' || !isCorrect(a.question, cmd.text, dock ? state.q02 : state.q01))
-    )
-      return state
     results = { ...results, [a.question.id]: skipped ? 'skipped' : 'solved' }
   } else if (cmd.type !== a.type) return state
   const next = scenes[scenes.indexOf(scene) + 1]

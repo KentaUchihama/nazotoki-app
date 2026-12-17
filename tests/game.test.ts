@@ -15,36 +15,23 @@ import {
 } from '../src/game.ts'
 import { documents, places, type Doc } from '../src/materials.ts'
 import { chapters, scenes } from '../src/story.ts'
-import { finishedYacht } from './dockFixture.ts'
 
 function readScene(state: State) {
   while (!ready(state)) state = reveal(state)
   return state
 }
 
-function fillWorksheet(state: State, keyword: string): State {
-  const a = current(state).action
-  if (a.type === 'puzzle' && a.question.id === 'Q02') return { ...state, q02: finishedYacht(keyword) }
-  if (a.type !== 'puzzle' || a.question.id !== 'Q01') return state
-  return {
-    ...state,
-    q01: {
-      ...state.q01!,
-      order: [3, 0, 2, 4, 1],
-      entries: ['明治', '陸揚げ', '品川', '横浜港', '横浜駅'],
-      offsets: [0, 0, 0, 0, 0],
-      keyword,
-    },
-  }
-}
-
 function finish(s: State, skip = false) {
   const state = readScene(s)
   const a = current(state).action
-  if (a.type === 'puzzle')
-    return skip
-      ? advance(state, { type: 'skip' })
-      : advance(fillWorksheet(state, a.question.answer), { type: 'answer', text: a.question.answer })
+  if (a.type === 'puzzle') {
+    if (skip) return advance(state, { type: 'skip' })
+    const final =
+      a.question.id === 'Q02' && state.q02?.phase === 'dock'
+        ? advance(state, { type: 'answer', text: 'ふねをつくれ' })
+        : state
+    return advance(final, { type: 'answer', text: a.question.answer })
+  }
   if (a.type === 'ending') return state
   return advance(state, a)
 }
@@ -85,13 +72,7 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
     assert.equal(p.id, 'Q' + num)
     assert.equal(p.answer, answers[i][0])
     assert.ok(p.discovery.trim())
-    const draft =
-      i === 0
-        ? fillWorksheet(until('station'), p.answer).q01
-        : i === 1
-          ? finishedYacht(p.answer)
-          : undefined
-    for (const text of answers[i]) assert.ok(isCorrect(p, '　' + text + ' ', draft), p.id + text)
+    for (const text of answers[i]) assert.ok(isCorrect(p, '　' + text + ' '), p.id + text)
     for (const text of [
       '',
       '　',
@@ -101,9 +82,9 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
       '変わらぬ思い',
       p.answer + 'あ',
     ])
-      assert.ok(!isCorrect(p, text, draft), p.id + text)
+      assert.ok(!isCorrect(p, text), p.id + text)
     for (const [j, variants] of answers.entries()) {
-      if (j !== i) for (const text of variants) assert.ok(!isCorrect(p, text, draft), p.id + text)
+      if (j !== i) for (const text of variants) assert.ok(!isCorrect(p, text), p.id + text)
     }
   })
   assert.ok(!isCorrect(questions[0], ' ＴＥＳＴ０１ '))
@@ -162,7 +143,7 @@ test('全問で正解の直後に一度だけ発見を伝え、タップ後に�
     const previous = threads.at(-1)!
     const wrong = advance(before, { type: 'answer', text: '誤答' })
     assert.equal(wrong, before)
-    const solved = advance(fillWorksheet(before, p.answer), { type: 'answer', text: p.answer })
+    const solved = finish(before)
     const saved = restore(JSON.stringify(solved))
     assert.deepEqual(saved, solved)
     assert.equal(deliveryFor(saved).type, 'tap')

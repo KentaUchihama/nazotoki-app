@@ -3,7 +3,6 @@ import board from './q02_oblique_board_trial.json' with { type: 'json' }
 import {
   center,
   centered,
-  matchesLayout,
   pieces,
   placed,
   shape,
@@ -49,12 +48,7 @@ export function rotateSticker(draft: DockDraft, index: number): DockDraft {
 }
 
 export function beginYacht(draft: DockDraft, text: string): DockDraft {
-  if (
-    draft.phase !== 'dock' ||
-    normalizeAnswer(text) !== board.keywords.dock ||
-    !matchesLayout('dock', draft.stickers)
-  )
-    return draft
+  if (draft.phase !== 'dock' || normalizeAnswer(text) !== board.keywords.dock) return draft
   // Preserve the player's own arrangement as the reset point for the second phase.
   return { ...draft, phase: 'yacht', initial: draft.stickers, keyword: '' }
 }
@@ -64,7 +58,7 @@ export function restoreDock(draft?: DockDraft): DockDraft {
     return initialDock()
   const valid = validStickers(draft.stickers)
   if (draft.phase === 'dock' && valid) return draft
-  if (draft.phase === 'yacht' && validStickers(draft.initial) && matchesLayout('dock', draft.initial)) {
+  if (draft.phase === 'yacht' && validStickers(draft.initial)) {
     return valid ? draft : resetDock(draft)
   }
   return initialDock()

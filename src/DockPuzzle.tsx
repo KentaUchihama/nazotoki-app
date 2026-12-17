@@ -22,16 +22,9 @@ const path = (points: Polygon) => 'M' + points.map((p) => p.join(' ')).join('L')
 const position = ({ turn, at: [x, y] }: Placement) => `translate(${x}px,${y}px) rotate(${turn * 90}deg)`
 
 function PaperArt({ phase }: { phase: Phase }) {
-  const grid = useId()
   return (
     <g className="dock-drawing">
-      <defs>
-        <pattern id={grid} width="1" height="1" patternUnits="userSpaceOnUse">
-          <path d="M0 1V0H1" fill="none" stroke="#806030" strokeWidth=".035" opacity=".36" />
-        </pattern>
-      </defs>
       <path d={path(paper)} className="dock-paper" />
-      <path d={path(paper)} fill={`url(#${grid})`} />
       <path className="dock-target" d={path(outlines[phase])} />
       <g className="dock-letters" fontSize={fontSize} textAnchor="middle">
         {letters.map(({ x, y, text }) => (

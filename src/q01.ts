@@ -1,5 +1,5 @@
 import { normalizeAnswer } from './readings.ts'
-import { connected, minOffset, maxOffset, panels, validLayout, type Layout } from './q01Geometry.ts'
+import { minOffset, maxOffset, panels, validLayout, type Layout } from './q01Geometry.ts'
 
 export type RailwayDraft = Layout & {
   version: 9
@@ -135,12 +135,4 @@ export function letterCells(panel: (typeof panels)[number], input: string) {
     y,
     letter: /[ぁ-ゖー]/u.test(letters[index] ?? '') ? letters[index] : '',
   }))
-}
-
-export function railwayComplete(draft: RailwayDraft) {
-  return (
-    validRailway(draft) &&
-    connected(draft) &&
-    panels.every((panel, i) => panelReading(draft.entries[i]) === panel.reading)
-  )
 }
