@@ -54,6 +54,9 @@
   -webkit-touch-callout: none;
   overflow: visible;
 }
+.dock-board {
+  aspect-ratio: 14 / 19.6;
+}
 .dock-board[data-interactive='true'] {
   touch-action: pinch-zoom;
   -webkit-tap-highlight-color: transparent;

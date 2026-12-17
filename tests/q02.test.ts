@@ -1,9 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, current, historyOf, restore, reveal, start, type State } from '../src/game.ts'
-import { initialDock, peelAll, replaceSticker, resetDock, rotateSticker } from '../src/q02.ts'
+import {
+  bringToFront,
+  initialDock,
+  peelAll,
+  replaceSticker,
+  resetDock,
+  rotateSticker,
+} from '../src/q02.ts'
 import {
   area,
+  center,
   centered,
   letters,
   matchesLayout,
@@ -183,7 +191,7 @@ test('Q02 両形態の全シールで、指が0.2マスずれても狙った位�
     }
   }
 })
-test('Q02 斜辺に沿って重なる外接矩形は許可し、シール本体の重なりは拒否する', () => {
+test('Q02 通常の貼り付けでは斜辺に沿って重なる外接矩形を許可し、シール本体の重なりは拒否する', () => {
   const { stickers } = initialDock()
   const dock = solution('dock')
   stickers[0] = dock[0]
@@ -191,6 +199,54 @@ test('Q02 斜辺に沿って重なる外接矩形は許可し、シール本体�
   assert.ok(validStickers(stickers))
   stickers[1] = { turn: dock[1].turn, at: [dock[1].at[0] - 0.25, dock[1].at[1]] }
   assert.ok(!validStickers(stickers))
+})
+test('Q02 ドック・ヨットの全10枚を中心固定で回せて、4回で元の位置と向きに戻る', () => {
+  for (const original of [assembled, finishedYacht('')]) {
+    for (const [index, sticker] of original.stickers.entries()) {
+      assert.ok(sticker.at)
+      const pivot = center(shape(index, { turn: sticker.turn, at: sticker.at }))
+      let draft = original
+      for (let n = 1; n <= 4; n++) {
+        draft = rotateSticker(draft, index)
+        assert.deepEqual(draft.stickers[index], centered(index, (sticker.turn + n) % 4, pivot))
+        assert.equal(draft.order.at(-1), index)
+        assert.deepEqual(load({ ...dock, q02: draft }).q02, draft)
+      }
+      assert.deepEqual(draft.stickers, original.stickers)
+    }
+  }
+})
+test('Q02 重なりとはみ出しが同時に起きても回転し、選択した順序と配置を復元する', () => {
+  const first = replaceSticker(initialDock(), 4, { turn: 0, at: [2, 0] })
+  const both = replaceSticker(first, 9, { turn: 0, at: [2, 2] })
+  assert.ok(validStickers(both.stickers))
+  const turned = rotateSticker(both, 4)
+  const front = { turn: 1, at: [5, -1] as Point }
+  assert.deepEqual(turned.stickers[4], front)
+  assert.deepEqual(turned.order.slice(-2), [9, 4])
+  assert.equal(turned.stickers[9], both.stickers[9])
+  assert.ok(inside([4.75, 2.25], shape(4, front)))
+  assert.ok(inside([4.75, 2.25], shape(9, { turn: 0, at: [2, 2] })))
+  const resumed = load({ ...dock, q02: turned })
+  assert.deepEqual(resumed.q02, turned)
+  const yacht = load(submit(resumed, 'ふねをつくれ')).q02!
+  assert.equal(yacht.phase, 'yacht')
+  const raised = bringToFront(yacht, 9)
+  assert.deepEqual(raised.order.slice(-2), [4, 9])
+  assert.deepEqual(raised.stickers, turned.stickers)
+  assert.deepEqual(resetDock(raised), yacht)
+  assert.deepEqual(resetDock(peelAll(raised)), yacht)
+  assert.deepEqual(load({ ...dock, q02: raised }).q02, raised)
+  const cleared = submit({ ...dock, q02: raised }, '実験室')
+  assert.equal(cleared.results.Q02, 'solved')
+  assert.deepEqual(load(cleared).q02, raised)
+})
+test('Q02 重ね順のない旧記録や不正な順序でもシールと進行を保持する', () => {
+  const yacht = finishedYacht('じっ')
+  for (const order of [undefined, null, [], Array(10).fill(0), [...yacht.order, 10]]) {
+    const old = { ...yacht, order, initialOrder: order }
+    assert.deepEqual(load({ ...dock, q02: old }).q02, yacht)
+  }
 })
 test('Q02 どちらの段階でもシールが未配置・途中・別の形でもキーワードだけで進める', () => {
   const partial = replaceSticker(initialDock(), 1, { turn: 0, at: [1.25, 0.5] })
@@ -271,7 +327,8 @@ test('Q02 旧版の既読位置・開放済み資料・ヒントを維持し、�
     assert.deepEqual(load(state), state)
     assert.equal(historyOf(state).docs.includes('notes'), before >= 2)
   }
-  for (const stickers of [null, [], [{}], solution('dock').map((s) => ({ ...s, at: [4, 4] }))]) {
+  // Overlap is now allowed. A pivot that could never have been on the paper is not.
+  for (const stickers of [null, [], [{}], solution('dock').map((s) => ({ ...s, at: [40, 40] }))]) {
     const state = load({ ...dock, q02: { ...assembled, stickers } })
     assert.deepEqual(state, dock)
   }

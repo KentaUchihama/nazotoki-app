@@ -8,6 +8,7 @@ import {
   paper,
   pieces,
   placed,
+  shape,
   snap,
   windowRadius,
   type Phase,
@@ -15,7 +16,14 @@ import {
   type Point,
   type Polygon,
 } from './q02Geometry.ts'
-import { peelAll, replaceSticker, resetDock, rotateSticker, type DockDraft } from './q02.ts'
+import {
+  bringToFront,
+  peelAll,
+  replaceSticker,
+  resetDock,
+  rotateSticker,
+  type DockDraft,
+} from './q02.ts'
 import './dock.css'
 
 const path = (points: Polygon) => 'M' + points.map((p) => p.join(' ')).join('L') + 'Z'
@@ -52,6 +60,8 @@ export function DockDrawing() {
 
 // Each tray slot accommodates all four turns at exactly the same scale as the paper.
 // The order in the tray is unrelated to either completed arrangement.
+const trayTop = 7.55
+const trayBottom = 19.1
 const slots = [
   [0, -0.3, 8.45, 5.25, 5.25],
   [9, 4.95, 8.45, 4.2, 4.2],
@@ -64,9 +74,20 @@ const slots = [
   [5, 7.07, 15.5, 3.12, 3.3],
   [8, 10.19, 15.5, 3.11, 3.3],
 ].sort(([a], [b]) => a - b)
-function trayPose(index: number, turn: number) {
+function trayPose(index: number, turn: number, trayShift: number) {
   const [, x, y, w, h] = slots[index]
-  return centered(index, turn, [x + w / 2, y + h / 2])
+  return centered(index, turn, [x + w / 2, y + h / 2 + trayShift])
+}
+
+// Fit overhanging corners without moving the pivot or changing the scale of
+// individual pieces. Use committed poses so the viewport stays still during drag.
+function boardFrame(stickers: DockDraft['stickers']) {
+  const points = stickers.flatMap((s, i) => (placed(s) ? shape(i, s) : []))
+  const left = Math.min(-0.5, ...points.map(([x]) => x - 0.1))
+  const right = Math.max(13.5, ...points.map(([x]) => x + 0.1))
+  const top = Math.min(-0.5, ...points.map(([, y]) => y - 0.1))
+  const trayShift = Math.max(0, ...points.map(([, y]) => y + 0.1 - trayTop))
+  return { trayShift, viewBox: `${left} ${top} ${right - left} ${trayBottom + trayShift - top}` }
 }
 
 // An even-odd hole in the actual paint lets whatever is underneath show through.
@@ -95,21 +116,28 @@ export function DockPuzzle({ draft, onChange }: Props) {
   const drag = useRef<Drag | null>(null)
   const svg = useRef<SVGSVGElement>(null)
   const { stickers, phase } = draft
+  const { trayShift, viewBox } = boardFrame(stickers)
   const active = selected === null ? null : stickers[selected]
   const count = stickers.filter(placed).length
   const ink = useId()
-  const indices = pieces.map((_, i) => i).filter((i) => i !== selected)
+  const indices = draft.order.filter((i) => i !== selected)
   if (selected !== null) indices.push(selected)
+
+  function choose(index: number) {
+    select(index)
+    settle(null)
+    notify('')
+    const next = bringToFront(draft, index)
+    if (next !== draft) onChange?.(next)
+  }
 
   function pick(index: number, event: PointerEvent) {
     if (!onChange || drag.current || !event.isPrimary || event.button !== 0) return
     const s = stickers[index]
-    const origin = placed(s) ? s : trayPose(index, s.turn)
+    const origin = placed(s) ? s : trayPose(index, s.turn, trayShift)
     svg.current!.setPointerCapture(event.pointerId)
     drag.current = { index, pointer: event.pointerId, start: [event.clientX, event.clientY], origin }
-    select(index)
-    settle(null)
-    notify('')
+    choose(index)
   }
   function cancel() {
     drag.current = null
@@ -138,7 +166,12 @@ export function DockPuzzle({ draft, onChange }: Props) {
     const drop = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix)
     cancel()
     settle(index)
-    if (drop.y >= 7.55 && drop.y <= 19 && drop.x >= -0.5 && drop.x <= 13.5) {
+    if (
+      drop.y >= trayTop + trayShift &&
+      drop.y <= trayBottom + trayShift &&
+      drop.x >= -0.5 &&
+      drop.x <= 13.5
+    ) {
       onChange?.(replaceSticker(draft, index, { turn: origin.turn, at: null }))
     } else if (candidate) onChange?.(replaceSticker(draft, index, candidate))
     else notify('ここには貼れません')
@@ -151,10 +184,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
     onChange?.(next)
   }
   function rotate() {
-    if (selected === null) return
-    const next = rotateSticker(draft, selected)
-    if (next === draft) notify('ここでは回せません')
-    else update(next)
+    if (selected !== null) update(rotateSticker(draft, selected))
   }
   function clear(reset: boolean) {
     if (drag.current) return
@@ -181,7 +211,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
           ref={svg}
           className="dock-board"
           data-interactive={!!onChange}
-          viewBox="-.5 -.5 14 19.6"
+          viewBox={viewBox}
           aria-label={phase === 'dock' ? 'ドックの台紙と青いシール' : '船の台紙と青いシール'}
           onContextMenu={onChange ? (e) => e.preventDefault() : undefined}
           onPointerMove={(e) => slide(e, false)}
@@ -196,8 +226,8 @@ export function DockPuzzle({ draft, onChange }: Props) {
             </linearGradient>
           </defs>
           <PaperArt phase={phase} />
-          <g className="dock-tray">
-            <rect x="-.5" y="7.55" width="14" height="11.55" />
+          <g className="dock-tray" transform={`translate(0 ${trayShift})`}>
+            <rect x="-.5" y={trayTop} width="14" height={trayBottom - trayTop} />
             <text x=".24" y="8.18">
               シール置き場
             </text>
@@ -229,7 +259,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
           {indices.map((i) => {
             const s = stickers[i]
             const floating = moving?.index === i
-            const pose = floating ? moving.free : placed(s) ? s : trayPose(i, s.turn)
+            const pose = floating ? moving.free : placed(s) ? s : trayPose(i, s.turn, trayShift)
             return (
               <g
                 key={i}
@@ -246,8 +276,7 @@ export function DockPuzzle({ draft, onChange }: Props) {
                 onKeyDown={(e) => {
                   if (onChange && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault()
-                    select(i)
-                    notify('')
+                    choose(i)
                   }
                 }}
               >

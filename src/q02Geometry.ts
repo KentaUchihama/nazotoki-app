@@ -121,7 +121,7 @@ function fits(parts: Polygon[], obstacles: Polygon[]) {
 }
 
 export const placed = (s: Sticker): s is Placement => s.at !== null
-export function validStickers(stickers: Sticker[]) {
+export function validStickers(stickers: Sticker[], mode: 'layout' | 'draft' = 'layout') {
   if (!Array.isArray(stickers) || stickers.length !== pieces.length) return false
   const obstacles: Polygon[] = []
   for (const [index, s] of stickers.entries()) {
@@ -134,6 +134,15 @@ export function validStickers(stickers: Sticker[]) {
     )
       return false
     const parts = partsAt(index, s)
+    if (mode === 'draft') {
+      // A piece may have been turned in place after a legal drop. Its centre
+      // must still allow at least one orientation on the paper, ignoring neighbours.
+      if (fits(parts, [])) continue
+      const pivot = center(shape(index, s))
+      if (![0, 1, 2, 3].some((turn) => fits(partsAt(index, centered(index, turn, pivot)), [])))
+        return false
+      continue
+    }
     if (!fits(parts, obstacles)) return false
     obstacles.push(...parts)
   }
@@ -160,13 +169,7 @@ function dragCost(distance: number, [x, y]: Point, touching: number) {
   return distance + gridDistance * 0.8 - edgePull
 }
 
-export function snap(
-  phase: Phase,
-  stickers: Sticker[],
-  index: number,
-  free: Placement,
-  mode: 'drag' | 'rotate' = 'drag',
-) {
+export function snap(phase: Phase, stickers: Sticker[], index: number, free: Placement) {
   const obstacles: Polygon[] = []
   const boundaries = edges(outlines[phase])
   stickers.forEach((s, i) => {
@@ -174,7 +177,7 @@ export function snap(
     obstacles.push(...partsAt(i, s))
     boundaries.push(...edges(shape(i, s)))
   })
-  const radius = mode === 'drag' ? 0.75 : 0.4,
+  const radius = 0.75,
     step = 0.25
   const [x, y] = free.at
   let best: Placement | null = null,
@@ -189,11 +192,7 @@ export function snap(
         (sum, edge) => sum + boundaries.reduce((total, line) => total + contact(edge, line), 0),
         0,
       )
-      // Rotation keeps its original tolerance so the centre doesn't drift.
-      const cost =
-        mode === 'drag'
-          ? dragCost(distance, pose.at, touching)
-          : distance - Math.min(touching, 4) * 0.025
+      const cost = dragCost(distance, pose.at, touching)
       if (cost < score) {
         best = pose
         score = cost
