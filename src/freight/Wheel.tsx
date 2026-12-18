@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import { contacts, mod6, turnWheel, wagons, type FreightDraft, type Side } from './wagons.ts'
+import { useMotion } from './motion.ts'
 import { markName, Print } from './Print.tsx'
 
 type Gesture = {
@@ -22,31 +23,23 @@ function pointerAngle(e: PointerEvent<SVGSVGElement>) {
 export function Wheel({
   draft,
   side,
+  distance,
   onChange,
 }: {
   draft: FreightDraft
   side: Side
+  distance: number
   onChange?: (next: FreightDraft) => void
 }) {
   const gesture = useRef<Gesture | null>(null)
-  const rim = useRef<SVGGElement>(null)
+  const [dragging, setDragging] = useState<number | null>(null)
   const left = side === 'left'
   const name = left ? '左車輪' : '右車輪'
   const marks = wagons[draft.wagon][side]
   const contact = contacts(draft, draft.progress)[side]
-  const last = useRef(contact)
-
-  // Animate just the last detent, including 5 → 0. The SVG always rests at the computed contact.
-  useLayoutEffect(() => {
-    const delta = mod6(contact - last.current + 3) - 3
-    last.current = contact
-    if (Math.abs(delta) !== 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const turn = rim.current?.animate(
-      [{ transform: `rotate(${60 * delta}deg)` }, { transform: 'rotate(0deg)' }],
-      { duration: 110, easing: 'ease-out' },
-    )
-    return () => turn?.cancel()
-  }, [contact])
+  const initial = left ? draft.a : draft.b
+  const setting = useMotion(initial, 'wheel', dragging)
+  const visualContact = contacts(draft, distance)[side] + setting - initial
 
   function start(e: PointerEvent<SVGSVGElement>) {
     if (!onChange || !e.isPrimary || e.button !== 0) return
@@ -64,7 +57,9 @@ export function Wheel({
     g.angle = angle
     // Unwrap the ±π boundary so the hand can pass it in either direction.
     g.travel += Math.atan2(Math.sin(delta), Math.cos(delta))
-    const steps = Math.round(g.travel / (Math.PI / 3))
+    const turns = g.travel / (Math.PI / 3)
+    setDragging((left ? g.initial.a : g.initial.b) - turns)
+    const steps = Math.round(turns)
     if (g.steps === steps) return
     g.steps = steps
     onChange(turnWheel(g.initial, side, steps))
@@ -81,6 +76,7 @@ export function Wheel({
         onPointerUp={rotate}
         onLostPointerCapture={() => {
           gesture.current = null
+          setDragging(null)
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -88,9 +84,9 @@ export function Wheel({
         <circle r="66" fill="#183c3b" stroke="#553920" strokeWidth="2" />
         <circle r="63" fill="none" stroke="#d7b370" strokeWidth="1.5" />
         <circle r="32" fill="#e7ce97" stroke="#b99860" strokeWidth="2" />
-        <g ref={rim}>
+        <g>
           {marks.map((mark, index) => {
-            const angle = 60 * (index - contact)
+            const angle = 60 * (index - visualContact)
             return (
               <g key={index} transform={`rotate(${angle})`}>
                 <path d="M-5 8 -3 35H3L5 8" fill="#173f40" stroke="#73512e" />
@@ -108,7 +104,12 @@ export function Wheel({
         </g>
         <circle r="15" fill="#153a39" stroke="#815c31" strokeWidth="2" />
         <circle r="12" fill="none" stroke="#eac77d" />
-        <path d="M-8 0 -4-7H4L8 0 4 7H-4Z" fill="#ce9c52" stroke="#ffe8a8" />
+        <path
+          transform={`rotate(${-60 * visualContact})`}
+          d="M-8 0 -4-7H4L8 0 4 7H-4Z"
+          fill="#ce9c52"
+          stroke="#ffe8a8"
+        />
         <circle r="4" fill="#734626" />
         <path d="M-9 75 0 63 9 75Z" fill="#982e19" stroke="#fff4cd" strokeWidth="1.7" />
       </svg>

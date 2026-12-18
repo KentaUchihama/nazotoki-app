@@ -6,6 +6,7 @@ import { createServer } from 'vite'
 import type { Question } from '../src/Cards.tsx'
 import { advance, current, hint, historyOf, ready, restore, reveal, type State } from '../src/game.ts'
 import { documents } from '../src/materials.ts'
+import { motionPosition, motionTarget } from '../src/freight/motion.ts'
 import {
   contacts,
   initialFreight,
@@ -96,6 +97,50 @@ test('Q05 乙の全12本の印と次の接地点を検査する。8本目は左�
       right: wagons.乙.right[next.right],
     })
   }
+})
+
+test('Q05 連続回転は0と5をまたいでも同じ向きに進み、指を離すと最寄りの角度に収まる', () => {
+  let target = 0
+  for (let i = 1; i <= 14; i++) {
+    const next = motionTarget(target, (18 - i) % 6, 'wheel')
+    assert.equal(next, -i)
+    const part = motionPosition(target, next, 150, 'wheel')
+    assert.ok(next < part && part < target)
+    assert.equal(motionPosition(target, next, 500, 'wheel'), next)
+    target = next
+  }
+  assert.equal(motionTarget(5, 0, 'wheel'), 6)
+  assert.equal(motionTarget(-0.73, 5, 'wheel'), -1)
+  assert.equal(motionTarget(6.31, 0, 'wheel'), 6)
+})
+
+test('Q05 前進と巻き戻しは2周分の距離を保ち、左右の車輪と印が12本を順にたどる', () => {
+  for (const [from, to] of [
+    [0, 12],
+    [12, 0],
+  ]) {
+    const target = motionTarget(from, to, 'travel')
+    const positions = new Set<number>()
+    let last = from
+    let left = 0
+    let right = 0
+    for (let ms = 0; ms <= 1300; ms += 10) {
+      const distance = motionPosition(from, target, ms, 'travel')
+      assert.ok((distance - last) * (to - from) >= 0)
+      positions.add(Math.round(distance))
+      const prev = contacts(freight, last)
+      const next = contacts(freight, distance)
+      // Unwrap the fractional contacts on either side of the zero position.
+      left += (((prev.left - next.left + 9) % 6) - 3) * 60
+      right += (((prev.right - next.right + 9) % 6) - 3) * 60
+      last = distance
+    }
+    assert.equal(last, to)
+    assert.equal(positions.size, 13)
+    assert.equal(Math.round(left), (to - from) * 60)
+    assert.equal(Math.round(right), (from - to) * 60)
+  }
+  assert.equal(motionPosition(0, 12, 150, 'slider'), 12)
 })
 
 test('Q05 移動のスナップ、巻き戻し、初期角度からの回転、貨車変更、破損した下書き', () => {

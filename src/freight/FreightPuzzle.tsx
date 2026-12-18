@@ -1,8 +1,9 @@
-import { useRef, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { FileText, Map, Rewind, SkipForward } from 'lucide-react'
 import { documents, type Doc } from '../materials.ts'
 import { initialFreight, moveWagon, printsAt, sleepers, wagonIds, type FreightDraft } from './wagons.ts'
 import { markName, Print } from './Print.tsx'
+import { useMotion } from './motion.ts'
 import { Wheel } from './Wheel.tsx'
 import './freight.css'
 
@@ -43,18 +44,28 @@ function Harbour() {
   )
 }
 
-function Track({ draft, onChange }: Props) {
+function Track({
+  draft,
+  distance,
+  onChange,
+  follow,
+}: Props & {
+  distance: number
+  follow: (position: number | 'travel') => void
+}) {
   const drag = useRef<{ id: number; startX: number; step: number; progress: number } | null>(null)
   function start(e: PointerEvent<SVGSVGElement>) {
     if (!onChange || !e.isPrimary || e.button !== 0) return
     const step = (e.currentTarget.getBoundingClientRect().width * pitch) / width
-    drag.current = { id: e.pointerId, startX: e.clientX, step, progress: draft.progress }
+    drag.current = { id: e.pointerId, startX: e.clientX, step, progress: distance }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   function move(e: PointerEvent<SVGSVGElement>) {
     const grip = drag.current
     if (!grip || grip.id !== e.pointerId || !onChange) return
-    const next = moveWagon(draft, grip.progress + (e.clientX - grip.startX) / grip.step)
+    const position = grip.progress + (e.clientX - grip.startX) / grip.step
+    follow(Math.max(0, Math.min(sleepers.length, position)))
+    const next = moveWagon(draft, position)
     if (next.progress !== draft.progress) onChange(next)
   }
   return (
@@ -69,12 +80,13 @@ function Track({ draft, onChange }: Props) {
         onPointerUp={move}
         onLostPointerCapture={() => {
           drag.current = null
+          follow('travel')
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
         <Harbour />
         <g
-          transform={`translate(${(draft.progress + 1) * pitch} 0)`}
+          transform={`translate(${(distance + 1) * pitch} 0)`}
           stroke="#42291d"
           strokeWidth="1.8"
           strokeLinejoin="round"
@@ -102,7 +114,7 @@ function Track({ draft, onChange }: Props) {
           <rect y="145" width={width} height="8" />
         </g>
         {sleepers.map((letter, i) => {
-          const marks = i < draft.progress ? printsAt(draft, i) : null
+          const marks = i < Math.round(distance) ? printsAt(draft, i) : null
           const description = marks ? `、上は${markName[marks.left]}、下は${markName[marks.right]}` : ''
           return (
             <g
@@ -146,7 +158,31 @@ function Track({ draft, onChange }: Props) {
   )
 }
 
-export function FreightPuzzle({ draft, onChange, showDoc }: Props & { showDoc?: (doc: Doc) => void }) {
+type FreightProps = Props & { showDoc?: (doc: Doc) => void }
+
+export function FreightPuzzle(props: FreightProps) {
+  return <FreightBoard key={props.draft.wagon} {...props} />
+}
+
+function FreightBoard({ draft, onChange, showDoc }: FreightProps) {
+  // The two wheels, the wagon and its tracks share one continuous distance.
+  const [control, setControl] = useState<number | 'travel' | 'slider'>('travel')
+  const distance = useMotion(
+    draft.progress,
+    control === 'slider' ? 'slider' : 'travel',
+    typeof control === 'number' ? control : null,
+  )
+  const thumb = control === 'slider' ? draft.progress : Math.round(distance)
+  function drive(position: number, source: 'travel' | 'slider' = 'travel') {
+    setControl(source)
+    onChange?.(moveWagon(draft, position))
+  }
+  function adjust(next: FreightDraft) {
+    // Changing a wheel returns to the start without playing a reverse run over the gesture.
+    setControl(0)
+    onChange?.(next)
+  }
+
   return (
     <section className="freight-work" aria-label="貨車の運搬記録" data-editable={!!onChange}>
       {showDoc && (
@@ -175,10 +211,10 @@ export function FreightPuzzle({ draft, onChange, showDoc }: Props & { showDoc?: 
         ))}
       </div>
       <div className="freight-wheels">
-        <Wheel side="left" draft={draft} onChange={onChange} />
-        <Wheel side="right" draft={draft} onChange={onChange} />
+        <Wheel side="left" draft={draft} distance={distance} onChange={onChange ? adjust : undefined} />
+        <Wheel side="right" draft={draft} distance={distance} onChange={onChange ? adjust : undefined} />
       </div>
-      <Track draft={draft} onChange={onChange} />
+      <Track draft={draft} distance={distance} follow={setControl} onChange={onChange} />
       {onChange && (
         <>
           <label className="freight-distance">
@@ -188,29 +224,29 @@ export function FreightPuzzle({ draft, onChange, showDoc }: Props & { showDoc?: 
               min={0}
               max={sleepers.length}
               step={1}
-              value={draft.progress}
+              value={thumb}
               aria-label="移動距離"
-              aria-valuetext={`${draft.progress}本`}
-              onChange={(e) => onChange(moveWagon(draft, e.target.valueAsNumber))}
+              aria-valuetext={`${thumb}本`}
+              onChange={(e) => drive(e.target.valueAsNumber, 'slider')}
             />
             <span>
-              {draft.progress} / {sleepers.length} 本
+              {Math.round(distance)} / {sleepers.length} 本
             </span>
           </label>
           <div className="freight-controls">
-            <button type="button" disabled={!draft.progress} onClick={() => onChange(moveWagon(draft, 0))}>
+            <button type="button" disabled={!draft.progress} onClick={() => drive(0)}>
               <Rewind size={15} />
               巻き戻す
             </button>
             <button
               type="button"
               disabled={draft.progress === sleepers.length}
-              onClick={() => onChange(moveWagon(draft, sleepers.length))}
+              onClick={() => drive(sleepers.length)}
             >
               最後まで進む
               <SkipForward size={15} />
             </button>
-            <button type="button" onClick={() => onChange(initialFreight(draft.wagon, draft.keyword))}>
+            <button type="button" onClick={() => adjust(initialFreight(draft.wagon, draft.keyword))}>
               初期状態に戻す
             </button>
           </div>
