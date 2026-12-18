@@ -1,5 +1,6 @@
 import { normalizeAnswer } from './readings.ts'
 import { initialCargo, restoreCargo, type CargoDraft } from './cargo/tags.ts'
+import { initialFreight, restoreFreight, type FreightDraft } from './freight/wagons.ts'
 import { initialRailway, restoreRailway, type RailwayDraft } from './q01.ts'
 import { beginYacht, initialDock, restoreDock, type DockDraft } from './q02.ts'
 import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
@@ -16,6 +17,7 @@ export type State = {
   q01?: RailwayDraft
   q02?: DockDraft | null
   q04?: CargoDraft
+  q05?: FreightDraft
 }
 // A chapter break following a reply has no incoming message to reveal.
 function initialShown(scene: Scene) {
@@ -97,6 +99,7 @@ export function advance(state: State, cmd: Command): State {
   if (next.action.type === 'puzzle' && next.action.question.id === 'Q01') updated.q01 = initialRailway()
   if (next.id === 'dock') updated.q02 = initialDock()
   if (next.id === 'memory') updated.q04 = initialCargo()
+  if (next.id === 'rail') updated.q05 = initialFreight()
   return updated
 }
 
@@ -182,6 +185,15 @@ export function restore(raw: string): State {
     }
     state.q04 = restoreCargo(state.q04)
   } else delete state.q04
+  // Old saves reached the Q05 puzzle at rail:2 and the next map at to-bridge:1.
+  // Create the worksheet on arrival so new saves at those same lines stay there.
+  if (scene.id === 'rail' || state.results.Q05) {
+    if (state.q05 === undefined) {
+      if (scene.id === 'rail' && state.shown === 2) state.shown = scene.messages.length
+      if (scene.id === 'to-bridge' && state.shown === 1) state.shown = scene.messages.length
+    }
+    state.q05 = restoreFreight(state.q05)
+  } else delete state.q05
   const { puzzles } = historyOf(state)
   // Only generate a board for playable Q01. Older completed saves may have no worksheet.
   if (!puzzles.length) delete state.q01

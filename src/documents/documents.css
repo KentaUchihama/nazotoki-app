@@ -531,33 +531,83 @@ dialog:has(.document-viewer[data-expanded='true']) {
   margin: 1em 0;
   border-block: 3px double #e4edd37d;
 }
+.folio-route {
+  padding: calc(var(--pad) + 3px) clamp(14px, 4vw, 24px);
+}
+.folio-route .draft-drawing {
+  margin: 0.65em 0;
+}
+.freight-record {
+  min-width: 15.2em;
+  padding-block: 0.65em;
+  text-align: center;
+}
 .freight-line {
-  min-width: 14.6em;
-  display: flex;
-  align-items: center;
-  padding: 1.9em 0 1.6em;
-  font-size: 0.94em;
+  width: 100%;
+  display: block;
 }
-.freight-line span {
+.freight-ports {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.9em;
   justify-content: space-between;
-  min-width: 4em;
+  padding-inline: 0.6em;
+  font-size: 0.91em;
 }
-.freight-line svg {
-  width: 2.5em;
-  height: 2.5em;
-  stroke-width: 1.1;
+.freight-record table {
+  margin-top: 0.5em;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
 }
-.freight-line i {
-  flex: 1;
-  margin-bottom: 2.8em;
-  border-top: 1px dashed currentColor;
+.freight-record th,
+.freight-record td {
+  border: 1px solid #dce6d788;
+  padding: 0.14em;
+}
+.freight-record th {
+  background: #e7f7ef12;
+}
+.freight-record h3 {
+  margin: 0.6em auto 0.4em;
+  font-size: 1.08em;
+  letter-spacing: 0.17em;
+}
+.freight-rubbings {
+  display: grid;
+  grid-template-columns: 1.5em repeat(3, 1fr);
+  gap: 0.45em;
+  align-items: center;
+}
+.freight-rubbings + .freight-rubbings {
+  margin-top: 0.48em;
+}
+.freight-rubbing {
+  background: url('./grain.svg'), linear-gradient(120deg, #fffae8, #efe0ba);
+  color: #583823;
+  box-shadow: inset 0 0 7px #92622545, 1px 2px 3px #001d2e88;
+  padding: 0.22em;
+}
+.freight-rubbing span {
+  display: block;
+  font: 600 0.85em/1.5 var(--hand);
+  border-bottom: 1px solid #9062395c;
+}
+.freight-rubbing svg {
+  width: 100%;
+  max-width: 4.9em;
+  display: block;
+  margin: 0.3em auto 0.2em;
+  color: #903625;
+  mix-blend-mode: multiply;
 }
 .folio-route .transcript {
-  font: 600 1.04em/1.9 var(--hand);
+  font: 600 0.89em/1.65 var(--hand);
+}
+.freight-sketch {
+  display: block;
+  width: 100%;
+  max-width: 19em;
+  margin: 0.75em auto 0;
 }
 
 /* Modern holdings use the same layout across all historical versions. */

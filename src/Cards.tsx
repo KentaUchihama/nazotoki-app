@@ -9,20 +9,16 @@ import {
   FileText,
   History,
   KeyRound,
-  Landmark,
   Lightbulb,
   Mail,
   Maximize2,
   Map as MapIcon,
   MapPin,
   Newspaper,
-  Ship,
   SkipForward,
-  TrainFront,
   X,
 } from 'lucide-react'
 import { DocumentViewer, templates } from './documents/DocumentViewer.tsx'
-import { RouteTemplate } from './documents/RouteTemplate.tsx'
 import type { State, Command, Line } from './game.ts'
 import { chapters, type Puzzle } from './story.ts'
 import {
@@ -44,6 +40,8 @@ import { DockDrawing, DockPuzzle } from './DockPuzzle.tsx'
 import { ClockRecord } from './clocks/ClockRecord.tsx'
 import { CargoPuzzle } from './cargo/CargoPuzzle.tsx'
 import { initialCargo, type CargoDraft } from './cargo/tags.ts'
+import { FreightPuzzle } from './freight/FreightPuzzle.tsx'
+import { initialFreight, type FreightDraft } from './freight/wagons.ts'
 
 export function createRuby() {
   const read = createReader()
@@ -136,20 +134,7 @@ export function Paper({ id, done }: { id: Doc; done?: () => void }) {
   const label = ruby(d.label)
   const title = ruby(d.title)
   const Template = templates[d.template]
-  const drawing =
-    id === 'drawing' ? (
-      <DockDrawing />
-    ) : (
-      d.template === 'route' && (
-        <RouteTemplate
-          stops={[
-            { icon: Landmark, label: ruby('船渠') },
-            { icon: TrainFront, label: '鉄橋' },
-            { icon: Ship, label: ruby('新港埠頭') },
-          ]}
-        />
-      )
-    )
+  const drawing = id === 'drawing' && <DockDrawing />
   return (
     <DocumentViewer>
       <article className={'folio folio-' + d.template} data-document={id} aria-label={d.title}>
@@ -372,6 +357,7 @@ const puzzleStyles: Partial<Record<string, string>> = {
   Q02: 'dock',
   Q03: 'clock',
   Q04: 'cargo',
+  Q05: 'freight',
 }
 
 export function Question({
@@ -380,6 +366,8 @@ export function Question({
   onRailwayChange,
   onDockChange,
   onCargoChange,
+  onFreightChange,
+  showDoc,
   getHint,
   submit,
 }: {
@@ -388,6 +376,8 @@ export function Question({
   onRailwayChange?: (draft: RailwayDraft) => void
   onDockChange?: (draft: DockDraft) => void
   onCargoChange?: (draft: CargoDraft) => void
+  onFreightChange?: (draft: FreightDraft) => void
+  showDoc?: (doc: Doc) => void
   getHint: () => void
   submit: (command: Command) => boolean
 }) {
@@ -404,7 +394,12 @@ export function Question({
   const isDock = variant === 'dock'
   const dock = isDock ? state.q02 : undefined
   const cargo = variant === 'cargo' ? (state.q04 ?? initialCargo()) : undefined
-  const answer = railway?.keyword ?? dock?.keyword ?? cargo?.keyword ?? text
+  const freight = variant === 'freight' ? (state.q05 ?? initialFreight()) : undefined
+  const answer = railway?.keyword ?? dock?.keyword ?? cargo?.keyword ?? freight?.keyword ?? text
+  function updateFreight(next: FreightDraft) {
+    setError(false)
+    onFreightChange?.(next)
+  }
   function updateCargo(next: CargoDraft) {
     setError(false)
     onCargoChange?.(next)
@@ -461,6 +456,9 @@ export function Question({
       {dock && <DockPuzzle key={dock.phase} draft={dock} onChange={result ? undefined : updateDock} />}
       {variant === 'clock' && <ClockNotebook />}
       {cargo && <CargoPuzzle draft={cargo} onChange={result ? undefined : updateCargo} />}
+      {freight && (
+        <FreightPuzzle draft={freight} onChange={result ? undefined : updateFreight} showDoc={showDoc} />
+      )}
       {!result && (
         <form
           onSubmit={(e) => {
@@ -493,6 +491,7 @@ export function Question({
                 if (railway) updateRailway({ ...railway, keyword: e.target.value })
                 else if (dock) updateDock({ ...dock, keyword: e.target.value })
                 else if (cargo) updateCargo({ ...cargo, keyword: e.target.value })
+                else if (freight) updateFreight({ ...freight, keyword: e.target.value })
                 else setText(e.target.value)
                 setError(false)
               }}
@@ -567,7 +566,7 @@ export function Guide({ showSerial = false }: { showSerial?: boolean }) {
         「謎解き」タブに赤い印が付いたら、答えをひらがな・カタカナ・漢字で入力してください。正解すると、分かったことが通信に届きます。
       </p>
       <p>
-        Q01は碑文の言葉を埋め、線路の各段を指で動かします。小問の番号を選んで上下左右のボタンでも動かせます。Q02は青いシールを動かし、向きを変えて図面の輪郭に合わせます。Q03は時計と挿絵を見比べて暗号を解きます。Q04は荷札をタップして順番に並べます。どの問題も答えが分かったらすぐに入力できます。Q05以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
+        Q01は碑文の言葉を埋め、線路の各段を指で動かします。小問の番号を選んで上下左右のボタンでも動かせます。Q02は青いシールを動かし、向きを変えて図面の輪郭に合わせます。Q03は時計と挿絵を見比べて暗号を解きます。Q04は荷札をタップして順番に並べます。Q05は車輪を指か矢印で回し、貨車を左右にドラッグします。移動距離のスライダーでも動かせます。どの問題も答えが分かったらすぐに入力できます。Q06以降の操作は試作中で、「試作用に解答を表示」で答えを確認できます。「試作スキップ」で進むと正解にはなりません。GPSは使いません。
       </p>
       <p>
         章の終わりに「次の章へ」を押すと、次の通信が始まります。調査手帳で過去の問題と章ごとの通信を、資料で受け取った手紙や記録を見返せます。同じ端末・ブラウザに進行が自動保存されます。

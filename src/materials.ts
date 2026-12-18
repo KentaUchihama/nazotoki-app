@@ -181,12 +181,10 @@ ${signalCaption}
   route: {
     template: 'route',
     title: '貨物運搬の略図',
-    label: '臨港鉄道　貨車運行控',
+    label: '臨港鉄道　十一月十日',
     style: 'map',
-    body: `十一月十日　新港埠頭行き
-貨車乙　木箱一個　Y-0713
-
-橋を渡り、埠頭の荷扱所まで。倉庫の番号は搬入簿を参照のこと。`,
+    body: `印の向きをそろえて写したもの。
+形と個数のみ記録し、左右の区別は不明。`,
   },
   log: {
     template: 'experiment',

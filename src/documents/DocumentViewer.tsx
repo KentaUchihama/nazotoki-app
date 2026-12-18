@@ -10,6 +10,7 @@ import { JournalTemplate } from './JournalTemplate.tsx'
 import { CargoTemplate } from './CargoTemplate.tsx'
 import { ExperimentTemplate } from './ExperimentTemplate.tsx'
 import { BlueprintTemplate } from './BlueprintTemplate.tsx'
+import { RouteTemplate } from './RouteTemplate.tsx'
 import './documents.css'
 
 export type TemplateProps = {
@@ -28,7 +29,7 @@ export const templates: Record<DocumentTemplate, ComponentType<TemplateProps>> =
   archive: ArchiveTemplate,
   plan: PlanTemplate,
   journal: JournalTemplate,
-  route: BlueprintTemplate,
+  route: RouteTemplate,
   cargo: CargoTemplate,
   experiment: ExperimentTemplate,
   blueprint: BlueprintTemplate,
