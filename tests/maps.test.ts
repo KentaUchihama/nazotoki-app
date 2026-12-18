@@ -21,6 +21,14 @@ test('全目的地に、地図の中心と同じ座標を指定した Google マ
   }
 })
 
+test('桜木町駅の案内先は鉄道創業の地記念碑のピンを指す', () => {
+  assert.deepEqual(destinationMaps.station, {
+    lat: 35.4494718,
+    lng: 139.6319939,
+    label: '鉄道創業の地記念碑',
+  })
+})
+
 test('同じエリアの調査地点もそれぞれ別の位置を示す', () => {
   const destinations = Object.keys(destinationMaps) as Place[]
   assert.equal(new Set(destinations.map(googleMapsUrl)).size, destinations.length)

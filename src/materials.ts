@@ -53,7 +53,7 @@ export type Place = keyof typeof places
 
 // Map centers in WGS84. For a search area, mark a nearby landmark, not the puzzle object.
 export const destinationMaps = {
-  station: { lat: 35.451123, lng: 139.630645, label: '桜木町駅周辺' },
+  station: { lat: 35.4494718, lng: 139.6319939, label: '鉄道創業の地記念碑' },
   dock2: { lat: 35.455013, lng: 139.632256, label: 'ドックヤードガーデン' },
   dock1: { lat: 35.453754, lng: 139.632326, label: '帆船日本丸' },
   rail: { lat: 35.452502, lng: 139.632644, label: '汽車道の入口（桜木町側）' },
