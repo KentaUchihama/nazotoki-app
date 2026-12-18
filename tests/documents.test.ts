@@ -23,7 +23,8 @@ test('資料の表示内容と操作', async (t) => {
       const doc = material(id)
       const view = render(id)
       const body = view.split('class="transcript">')[1].split('</article>')[0]
-      assert.equal(text(body), renderToStaticMarkup(doc.body))
+      const transcript = id === 'cipherLetter' ? body.replace(/<thead>.*?<\/tbody>/s, '') : body
+      assert.equal(text(transcript), renderToStaticMarkup(doc.body))
       assert.ok(text(view).includes(doc.title))
       assert.ok(text(view).includes(doc.label))
       if (doc.version) assert.ok(text(view).includes(doc.version))

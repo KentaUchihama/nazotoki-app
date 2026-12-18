@@ -481,6 +481,7 @@ function Game({ logout }: { logout: () => void }) {
                 state={state}
                 onRailwayChange={(q01) => setState({ ...state, q01 })}
                 onDockChange={(q02) => setState({ ...state, q02 })}
+                onCargoChange={(q04) => setState({ ...state, q04 })}
                 getHint={() => setState(hint(state))}
                 submit={submit}
               />

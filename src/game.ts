@@ -1,4 +1,5 @@
 import { normalizeAnswer } from './readings.ts'
+import { initialCargo, restoreCargo, type CargoDraft } from './cargo/tags.ts'
 import { initialRailway, restoreRailway, type RailwayDraft } from './q01.ts'
 import { beginYacht, initialDock, restoreDock, type DockDraft } from './q02.ts'
 import { scenes, type Message, type Puzzle, type Scene } from './story.ts'
@@ -14,6 +15,7 @@ export type State = {
   hints: Record<string, number>
   q01?: RailwayDraft
   q02?: DockDraft | null
+  q04?: CargoDraft
 }
 // A chapter break following a reply has no incoming message to reveal.
 function initialShown(scene: Scene) {
@@ -56,6 +58,7 @@ export function reveal(state: State): State {
   return { ...state, shown: Math.min(state.shown + 1, length) }
 }
 export function isCorrect(p: Puzzle, input: string) {
+  if (p.id === 'Q04') return input.trim().replace(/[０-９]/g, (n) => n.normalize('NFKC')) === p.answer
   const normal = normalizeAnswer(input)
   return normal === p.answer || p.aliases.some((alias) => normal === normalizeAnswer(alias))
 }
@@ -93,6 +96,7 @@ export function advance(state: State, cmd: Command): State {
   const updated = { ...state, results, currentEventId: next.id, shown }
   if (next.action.type === 'puzzle' && next.action.question.id === 'Q01') updated.q01 = initialRailway()
   if (next.id === 'dock') updated.q02 = initialDock()
+  if (next.id === 'memory') updated.q04 = initialCargo()
   return updated
 }
 
@@ -168,6 +172,16 @@ export function restore(raw: string): State {
     state.q02 = null
   } else if (!state.results.Q02) delete state.q02
   else if (state.q02) state.q02 = restoreDock(state.q02)
+  // Q04 drafts start at the Q03 result. Migrate the three changed stops once,
+  // keeping the map, puzzle and handover available if already unlocked.
+  if (state.results.Q03) {
+    if (state.q04 === undefined) {
+      if (scene.id === 'memory' && state.shown === 7) state.shown = scene.messages.length
+      if (scene.id === 'box' && state.shown === 1) state.shown = scene.messages.length
+      if (scene.id === 'transfer' && state.shown >= 1 && state.shown <= 3) state.shown += 2
+    }
+    state.q04 = restoreCargo(state.q04)
+  } else delete state.q04
   const { puzzles } = historyOf(state)
   // Only generate a board for playable Q01. Older completed saves may have no worksheet.
   if (!puzzles.length) delete state.q01

@@ -1,0 +1,134 @@
+.puzzle-page:has(.cargo-question) {
+  padding: 9px clamp(8px, 2.5vw, 16px) 24px;
+}
+.puzzle-page:has(.cargo-question) > h2 {
+  margin: 0 5px 8px;
+  font-size: 18px;
+}
+.cargo-question .brief {
+  padding: 9px 10px 12px;
+}
+.cargo-question .brief h3 {
+  margin: 3px 0 0;
+  font-size: 21px;
+  letter-spacing: 0.12em;
+}
+.cargo-question .brief .puzzle-prompt {
+  font: 800 clamp(15px, 4vw, 18px)/1.5 var(--mincho);
+  white-space: pre-line;
+  text-wrap: balance;
+  margin-top: 6px;
+}
+.cargo-work {
+  max-width: 520px;
+  margin: 12px auto;
+  background: url('../documents/grain.svg'), #efe2c2;
+  border: 1px solid #9f7a4f;
+  border-radius: 5px;
+  box-shadow: 0 3px 7px #56331226;
+  color: #413620;
+}
+.cargo-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 2px 6px #51371940;
+}
+.cargo-view {
+  overflow-x: auto;
+  background: url('../documents/grain.svg'), linear-gradient(#bfdbd6, #fbf0c9 78%, #ded19e);
+  border-radius: 4px 4px 0 0;
+  scrollbar-width: thin;
+}
+.cargo-ship,
+.cargo-tag svg {
+  display: block;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.cargo-slot {
+  stroke: #4d736e;
+  stroke-width: 2;
+  fill: #fff9dc66;
+}
+.cargo-seal {
+  color: #902719;
+  font-family: var(--mincho);
+  font-weight: 800;
+  pointer-events: none;
+}
+.cargo-placed[role='button'] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cargo-placed:focus-visible {
+  outline: 3px solid #b05318;
+}
+.cargo-placed:focus:not(:focus-visible) {
+  outline: none;
+}
+.cargo-tools {
+  display: flex;
+  background: var(--ink);
+  color: #fff7df;
+  border-block: 2px solid #ae8146;
+}
+.cargo-tools button {
+  flex: 1;
+  gap: 5px;
+  min-height: 44px;
+  font-size: clamp(13px, 3.5vw, 15px);
+}
+.cargo-tools button + button {
+  border-left: 1px solid #ffedc14f;
+}
+.cargo-tools svg {
+  width: 16px;
+}
+.cargo-tray {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(5px, 1.7vw, 10px);
+  padding: 2%;
+}
+.cargo-tag {
+  min-width: 0;
+  aspect-ratio: 106 / 152;
+}
+.cargo-tag svg {
+  filter: drop-shadow(1px 2px 1px #64463238);
+}
+.cargo-tag:disabled {
+  opacity: 1;
+}
+.cargo-tag[data-used='true'] {
+  background: #8b6b4920;
+  color: #735533;
+  border: 1px dashed #937047;
+  font:
+    600 clamp(12px, 3.2vw, 15px) 'Klee One',
+    serif;
+}
+.cargo-work[data-zoom='true'] .cargo-ship {
+  min-width: 600px;
+}
+.cargo-work[data-zoom='true'] .cargo-tray {
+  grid-template-columns: repeat(2, 1fr);
+  padding-inline: 4%;
+}
+.cargo-question #answer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+@media (max-height: 539px), (min-width: 481px) and (max-height: 650px) {
+  .cargo-top {
+    position: static;
+  }
+}
+@media (max-height: 740px) {
+  .cargo-work[data-zoom='true'] .cargo-top {
+    position: static;
+  }
+}

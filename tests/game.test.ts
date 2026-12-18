@@ -52,7 +52,7 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
     ['はじまり', 'ハジマリ', '始まり'],
     ['じっけんしつ', 'ジッケンシツ', '実験室'],
     ['でんぱ', 'デンパ', '電波', 'ﾃﾞﾝﾊﾟ'],
-    ['きしゃみち', 'キシャミチ', '汽車道'],
+    ['0713', '０７１３'],
     ['にふだ', 'ニフダ', '荷札'],
     ['みらい', 'ミライ', '未来'],
     ['あかれんが', 'アカレンガ', '赤煉瓦', '赤レンガ', '赤れんが'],
@@ -90,6 +90,7 @@ test('stable scene IDs, one final action, all 15 official answers and their spel
   assert.ok(!isCorrect(questions[0], ' ＴＥＳＴ０１ '))
   assert.ok(!isCorrect(questions[3], 'きしゃどう'))
   assert.ok(!isCorrect(questions[3], 'キシャドウ'))
+  for (const old of ['きしゃみち', 'キシャミチ', '汽車道']) assert.ok(!isCorrect(questions[3], old))
   assert.ok(isCorrect(questions[14], '受け継ぐ　心'))
 })
 test('only shown materials and ready locations are available', () => {
@@ -181,7 +182,7 @@ test('旧版のセーブから既読位置・スキップ・ヒントを引き�
     hints: { Q01: 2 },
   }
   const state = restore(JSON.stringify(legacy))
-  assert.deepEqual(state, legacy)
+  assert.deepEqual(state, { ...legacy, q04: { version: 1, placed: [], keyword: '' } })
   const { threads, puzzles } = historyOf(state)
   assert.deepEqual(
     puzzles.map((p) => p.answer),
@@ -292,7 +293,7 @@ test('each delivery reveals exactly one line, with no later threads unlocked', (
     threads.map((t) => t.filter((line) => line.type === 'result').length),
     [1, 3, 3, 2, 2, 4, 0],
   )
-  assert.equal(docs.length, 17)
+  assert.equal(docs.length, 18)
   assert.equal(puzzles.length, 15)
 })
 

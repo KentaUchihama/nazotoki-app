@@ -611,3 +611,31 @@ dialog:has(.document-viewer[data-expanded='true']) {
   font-size: 1.05em;
   margin-bottom: 0.7em;
 }
+
+.signal-table {
+  width: min(100%, 15em);
+  margin: 0 auto;
+  border-block: 3px double #796044;
+  border-collapse: collapse;
+  text-align: center;
+  table-layout: fixed;
+  line-height: 1.75;
+  white-space: normal;
+  background: #fff4d9;
+}
+.signal-table caption {
+  font-size: min(0.94em, 5.1vw);
+  text-wrap: balance;
+}
+.signal-table tr {
+  border-bottom: 1px solid #95724e70;
+}
+.signal-table th:first-child {
+  width: 25%;
+  border-right: 1px solid #95724e99;
+}
+.signal-table svg {
+  display: block;
+  width: 95%;
+  margin: auto;
+}

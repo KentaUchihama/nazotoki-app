@@ -14,7 +14,7 @@ export const places = {
   dock1: [
     '日本丸メモリアルパーク',
     '旧・第一号ドック',
-    '白い帆船、日本丸を目印に、船を囲む石壁を見てみよう。',
+    '白い帆船、日本丸を目印に、船の姿を横から観察してみよう。',
   ],
   rail: ['汽車道', '線路跡', '海を渡る遊歩道へ。足元に残された二本のレールを探そう。'],
   bridge: [
@@ -92,6 +92,7 @@ export type Material = {
   version?: '原記録' | '改変後' | '復元後'
   from?: keyof typeof people
 }
+export const signalCaption = '【数字と通信符号の対応表】'
 export const documents = {
   first: {
     template: 'letter',
@@ -143,6 +144,24 @@ export const documents = {
 英国の無線研究者、エドワード・ハリス氏が試験機とともに来日。陸上の手配を引き受けたのは、港湾技術者の久世宗一郎氏。
 
 実験の最中、船から送った覚えのない符号が混じったという。今度こそ、詳しく聞いてみたい。`,
+  },
+  cipherLetter: {
+    template: 'letter',
+    title: '航太郎からの手紙',
+    label: '大正二年十一月十三日',
+    style: 'letter',
+    from: 'k',
+    body: `未来の君へ。
+
+ハリスさんは、短い音と長い音を組み合わせて信号を送っていた。
+
+実験室で見かけた数字の符号を、ここに書き残しておく。
+
+${signalCaption}
+
+いつか、君の調査の役に立つことを願っている。
+
+三崎 航太郎`,
   },
   handover: {
     template: 'cargo',
